@@ -5,5 +5,5 @@
 - 🎨 Pick your style in Settings → Visual style: the classic Pixel Material You, or the new Pixel Sea Glass
 - 🌙 Sea Glass looks just as good in light and dark mode, everywhere in Binkx
 - 🖼️ Full-screen browsing on Android: websites now reach right down to the bottom of your screen
-- 👇 Swipe down on the search bar to tuck it away, then swipe up or tap to bring it back
+- 👇 Press and hold the search bar to tuck it away, then tap it to bring it back
 - 📱 Binkx's search bar now spots far more sites with their own bottom buttons and moves out of their way
