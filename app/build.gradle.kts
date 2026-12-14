@@ -14,7 +14,8 @@ android {
         // version lives in /VERSION (shared with Windows). code = major*10000 + minor*100 + patch
         val v = rootProject.file("VERSION").readText().trim()
         val (ma, mi, pa) = v.split(".").map { it.toInt() }
-        versionCode = ma * 10000 + mi * 100 + pa
+        // old builds were 1.10–1.12.x; versions now match the public name (1.1, 1.2…) and sit above them
+        versionCode = if (ma == 1 && mi >= 10) ma * 10000 + mi * 100 + pa else 100000 + ma * 10000 + mi * 100 + pa
         versionName = v
     }
 

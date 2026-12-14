@@ -417,7 +417,8 @@ const startFile = fileArg(process.argv);
 // ---- GitHub releases: update alerts + one-click silent install ----
 const GH_LATEST = 'https://api.github.com/repos/oscarowkr/Binkx-Browser/releases/latest';
 const newerThan = (a, b) => {
-  const x = String(a).split('.').map((n) => parseInt(n, 10) || 0), y = String(b).split('.').map((n) => parseInt(n, 10) || 0);
+  const leg = (v) => (v[0] === 1 && v[1] >= 10 ? [0, ...v.slice(1)] : v); // old 1.1x.y numbers are older than the new 1.x ones
+  const x = leg(String(a).split('.').map((n) => parseInt(n, 10) || 0)), y = leg(String(b).split('.').map((n) => parseInt(n, 10) || 0));
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 };

@@ -995,19 +995,19 @@ function setZoomer(tab) {
   }
   return z;
 }
-// animate the zoomer between two rects using transforms only (smooth)
+// animate the zoomer between two rects: uniform scale (so the page picture never squashes) + a clip for the height
 function zoomBetween(from, to, radiusFrom, radiusTo, d) {
   const z = $('#zoomer');
   z.hidden = false;
-  Object.assign(z.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px' });
-  const sx = from.width / to.width, sy = from.height / to.height;
+  const s0 = from.width / to.width;
+  const hFrom = from.height / s0, H = Math.max(to.height, hFrom);
+  Object.assign(z.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: H + 'px', borderRadius: '0' });
   return z.animate([
-    { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`, borderRadius: `${radiusFrom / sx}px / ${radiusFrom / sy}px` },
-    { transform: 'none', borderRadius: radiusTo + 'px' }
+    { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${s0})`, clipPath: `inset(0 0 ${H - hFrom}px 0 round ${radiusFrom / s0}px)` },
+    { transform: 'none', clipPath: `inset(0 0 ${H - to.height}px 0 round ${radiusTo}px)` }
   ], { duration: dur(d), easing: EASE, fill: 'forwards' });
 }
 async function openSwitcher() {
-  $('#swGrid').classList.remove('settled');
   const tab = activeTab();
   switcherGhost = !!(tab && tab.ghost);
   await waitForThumb(tab);
@@ -1015,56 +1015,55 @@ async function openSwitcher() {
   renderSwitcher();
   const sw = $('#switcher');
   sw.hidden = false;
-  setSwitcherMode(switcherGhost); // measure the toggle now that it's visible
-  const card = $('#swGrid .card.active');
-  if (!MOTION || !card) { sw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(200) }); return; }
-  card.style.visibility = 'hidden';
-  const to = card.getBoundingClientRect();
+  setSwitcherMode(switcherGhost);
+  const grid = $('#swGrid');
+  const card = grid.querySelector('.card.active');
+  if (card) { const r = card.getBoundingClientRect(), g = grid.getBoundingClientRect(); if (r.bottom > g.bottom || r.top < g.top) grid.scrollTop += r.top - g.top - 80; }
+  if (!MOTION) return;
+  // v1.1: one calm motion. The background fades in, the cards rise into place a few at a time,
+  // and the page you were on shrinks straight into its own preview (only when we have a real picture of it).
+  sw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(180), easing: 'linear' });
+  $('.sw-head').animate([{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: dur(360), easing: EASE, fill: 'backwards' });
+  [...grid.children].forEach((c, i) => {
+    if (c === card && tab && tab.url && tab.thumb) return;
+    c.animate([{ transform: 'translateY(18px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: dur(380), delay: dur(Math.min(i, 7) * 22), easing: EASE, fill: 'backwards' });
+  });
+  if (!card || !tab || !tab.url || !tab.thumb) return;
+  const body = card.querySelector('.card-body');
+  const to = body.getBoundingClientRect();
+  body.style.visibility = 'hidden';
   setZoomer(tab);
-  sw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(220), easing: 'ease-out' });
-  cascadeCards(card, to, true);
-  $('.sw-head').animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: dur(460), delay: dur(80), easing: EASE, fill: 'backwards' });
-  const a = zoomBetween(pageRect(), { left: to.left, top: to.top, width: to.width, height: to.height }, pageCard().r, 30, 480);
-  a.onfinish = () => { card.style.visibility = ''; $('#zoomer').hidden = true; a.cancel(); };
+  const a = zoomBetween(pageRect(), to, pageCard().r, 20, 420);
+  a.onfinish = () => { body.style.visibility = ''; $('#zoomer').hidden = true; a.cancel(); };
 }
 async function closeSwitcher(target = activeTab()) {
   const sw = $('#switcher');
   const card = target && [...$('#swGrid').children].find((c) => c.dataset.id === String(target.id));
   if (target && target.id !== activeId) activate(target.id);
-  if (!MOTION || !card) {
-    await springOut(sw, { opacity: 1 }, { opacity: 0 }, 200);
+  const zoom = MOTION && card && target.url && !target.error && target.thumb;
+  if (!MOTION) { sw.hidden = true; hideOverlay('switcher'); return; }
+  if (!zoom) {
+    // new tab page / no picture yet: the tabs page simply lifts away and Binkx is already underneath
     hideOverlay('switcher');
+    sw.hidden = false;
+    await sw.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.03)' }], { duration: dur(220), easing: 'cubic-bezier(.3,0,.8,.15)', fill: 'forwards' }).finished.catch(() => {});
+    sw.hidden = true; sw.getAnimations().forEach((x) => x.cancel());
     return;
   }
-  const from = card.getBoundingClientRect();
-  card.style.visibility = 'hidden';
+  const body = card.querySelector('.card-body');
+  const from = body.getBoundingClientRect();
+  body.style.visibility = 'hidden';
   setZoomer(target);
-  const to = pageRect();
-  const pageShows = !!(target.url && !target.error);
-  const a = zoomBetween({ left: from.left, top: from.top, width: from.width, height: from.height }, pageShows ? to : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }, 30, pageShows ? pageCard().r : 0, 440);
-  cascadeCards(card, from, false);
-  $('.sw-head').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-12px)', opacity: 0 }], { duration: dur(200), easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-  sw.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(240), delay: dur(120), fill: 'forwards' }).onfinish = function () {
-    sw.hidden = true; this.cancel(); sw.getAnimations({ subtree: true }).forEach((x) => x.cancel());
-  };
-  await new Promise((r) => { a.onfinish = r; });
-  hideOverlay('switcher'); // the real page appears exactly where the zoom ended
-  await wait(70);
-  $('#zoomer').hidden = true;
-  a.cancel();
-}
-// the other cards ripple out from (or gather into) the chosen card — nearest first
-function cascadeCards(card, rect, opening) {
-  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-  [...$('#swGrid').children].forEach((c) => {
-    if (c === card) return;
-    const r = c.getBoundingClientRect();
-    const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-    const dist = Math.hypot(dx, dy);
-    const pull = `translate(${dx * 0.28}px, ${dy * 0.28}px) scale(.82)`;
-    if (opening) c.animate([{ transform: pull, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: dur(520), delay: dur(70 + Math.min(dist * 0.22, 220)), easing: EASE, fill: 'backwards' });
-    else c.animate([{ transform: 'none', opacity: 1 }, { transform: pull, opacity: 0 }], { duration: dur(240), delay: dur(Math.max(0, 90 - dist * 0.12)), easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-  });
+  const a = zoomBetween(from, pageRect(), 20, pageCard().r, 380);
+  sw.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(220), delay: dur(60), easing: 'linear', fill: 'forwards' });
+  await a.finished.catch(() => {});
+  sw.hidden = true; sw.getAnimations().forEach((x) => x.cancel()); body.style.visibility = '';
+  hideOverlay('switcher');
+  // give the real page a moment to draw, then let the picture melt away instead of cutting
+  await wait(90);
+  const z = $('#zoomer');
+  await z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(140), fill: 'forwards' }).finished.catch(() => {});
+  z.hidden = true; z.getAnimations().forEach((x) => x.cancel());
 }
 function updateCardThumb(tab) {
   const card = [...$('#swGrid').children].find((c) => c.dataset.id === String(tab.id));
@@ -1113,7 +1112,7 @@ function renderSwitcher() {
         : t.ghost ? '<div class="c-ghost"><svg><use href="#i-ghost"/></svg></div>'
         : u ? `<div class="c-empty"><img class="c-big" src="${esc(faviconFor(u))}" alt=""><span>${esc(hostOf(u))}</span></div>`
         : `<div class="c-ntp"><div class="wordmark">${wordmarkHtml(false)}</div></div>`}</div>
-      <div class="card-head">${icon}<span class="c-title">${esc(t.title)}</span></div>${t.id === activeId ? '<span class="c-now">Open now</span>' : ''}
+      <div class="card-head">${icon}<span class="c-title">${esc(t.title)}</span></div>
       <button class="c-x" aria-label="Close tab"><svg><use href="#i-close"/></svg></button>`;
     c.querySelector('.c-x').onclick = (e) => { e.stopPropagation(); flingCard(c, t, 1); };
     c.addEventListener('click', () => { haptic('tap'); closeSwitcher(t); });
@@ -1129,7 +1128,6 @@ function flingCard(card, t, dir) {
   card.animate([{ transform: card.style.transform || 'none', opacity: 1 }, { transform: `translateX(${dir * 125}%) rotate(${dir * 14}deg) scale(.9)`, opacity: 0 }],
     { duration: dur(260), easing: 'cubic-bezier(.3,0,.8,.4)', fill: 'forwards' }).onfinish = () => {
     const wasActive = t.id === activeId;
-    $('#swGrid').classList.add('settled');
     closeTab(t.id);
     renderSwitcher();
     // the other cards glide into the gap
@@ -1529,6 +1527,7 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
+  segRow(look, 'Visual style', 'vstyle', [['m3e', 'Material 3 Expressive'], ['blur', 'M3 Expressive + Blur']], () => themeSwap(applyVisualStyle));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
@@ -1975,3 +1974,7 @@ notify = (o) => BinkxToast.show(o);
 window.binkxTester = { get: async () => !!(N.isTester && N.isTester()), set: async (on) => { if (N.setTester) N.setTester(on); setTimeout(() => checkUpdate(true), 600); } };
 
 setTimeout(() => { try { BinkxPre.check(N.version()); } catch (e) {} }, 1200);
+
+/* Visual style: Material 3 Expressive (default) or Material 3 Expressive with Blur */
+function applyVisualStyle() { document.documentElement.classList.toggle('m3blur', settings.vstyle === 'blur'); }
+applyVisualStyle();

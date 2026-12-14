@@ -1448,6 +1448,7 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
+  segRow(look, 'Visual style', 'vstyle', [['m3e', 'Material 3 Expressive'], ['blur', 'M3 Expressive + Blur']], () => themeSwap(applyVisualStyle));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
@@ -2311,3 +2312,7 @@ $('#omnibox').appendChild($('#loadbar')); // loading wave lives inside the addre
 window.binkxTester = { get: () => api.ghTester ? api.ghTester(null) : Promise.resolve(false), set: async (on) => { await api.ghTester(on); if (api.ghCheck) api.ghCheck(); } };
 
 setTimeout(() => { if (api.appVersion) api.appVersion().then((v) => BinkxPre.check(v)).catch(() => {}); }, 1200);
+
+/* Visual style: Material 3 Expressive (default) or Material 3 Expressive with Blur */
+function applyVisualStyle() { document.documentElement.classList.toggle('m3blur', settings.vstyle === 'blur'); }
+applyVisualStyle();

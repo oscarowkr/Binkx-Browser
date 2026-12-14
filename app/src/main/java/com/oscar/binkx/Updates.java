@@ -68,13 +68,15 @@ public final class Updates {
 
     /** true if a is a newer version than b (1.10.0 > 1.9.3) */
     static boolean newer(String a, String b) {
-        String[] x = a.split("\\."), y = b.split("\\.");
+        String[] x = legacy(a.split("\\.")), y = legacy(b.split("\\."));
         for (int i = 0; i < Math.max(x.length, y.length); i++) {
             int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
             if (p != q) return p > q;
         }
         return false;
     }
+    // 1.10–1.12.x were the old internal numbers; they count as older than the new public-style 1.x
+    private static String[] legacy(String[] v) { if (v.length > 1 && num(v[0]) == 1 && num(v[1]) >= 10) { String[] c = v.clone(); c[0] = "0"; return c; } return v; }
     private static int num(String s) { try { return Integer.parseInt(s.replaceAll("\\D", "")); } catch (Exception e) { return 0; } }
 
     static void schedule(Context ctx) {

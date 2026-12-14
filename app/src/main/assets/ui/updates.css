@@ -46,3 +46,6 @@
 .ug-card { max-height: none; flex-shrink: 0; margin: auto 0; overflow: visible; }
 .ug-notes { flex: none; max-height: none; overflow: visible; }
 .ug-btn { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -10px 18px 4px var(--surface, #fff); }
+
+/* keep the wordmark letters in proportion */
+.ug-logo { --wm-h: 42px; height: 42px; } .ug-logo .wm-letter { height: var(--wm-h) !important; width: calc(var(--w) * var(--wm-h)) !important; }

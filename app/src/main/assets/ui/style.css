@@ -882,34 +882,7 @@ body { font-size: 15.5px; }
 .card > .c-x svg { width: 15px; height: 15px; }
 .card.ghost .card-head { background: rgba(59,42,92,.92); color: #efe6ff; }
 
-/* v1.11 — expressive tabs page: real page previews, staggered grid, shape-shifting cards */
-.sw-head{padding:14px 16px 10px 18px}
-.sw-grid{gap:14px 12px;padding:6px 14px calc(130px + var(--sb))}
-.card{aspect-ratio:3/4.3;border-radius:32px;background:var(--surface-container-high);
-  box-shadow:0 1px 2px rgba(0,0,0,.1),0 10px 24px rgba(0,0,0,.16);
-  transition:border-radius .5s var(--spring),box-shadow .3s;animation:cardIn .6s var(--spring) both!important;animation-delay:calc(var(--i,0) * 35ms)!important}
-.card:nth-child(even){top:26px}
-.card:active{border-radius:22px}
-@keyframes cardIn{from{opacity:0;transform:translateY(26px) scale(.9)}}
-:root.dark .card{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 12px 28px rgba(0,0,0,.5)}
-.card.active{outline:3px solid var(--tab-c);outline-offset:3px;border-radius:24px 40px 24px 40px}
-.card-body .c-shot{transform:scale(1.02);filter:saturate(1.08)}
-.card-body::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(transparent,rgba(0,0,0,.45));pointer-events:none;z-index:1}
-.card-body .c-ntp{background:radial-gradient(circle at 30% 20%,color-mix(in srgb,#4285f4 22%,transparent),transparent 55%),radial-gradient(circle at 80% 85%,color-mix(in srgb,#ea4335 18%,transparent),transparent 55%),var(--surface-container-high)}
-.card-body .c-ntp .wordmark{--wm-h:24px}
-.c-empty{background:linear-gradient(160deg,color-mix(in srgb,var(--tab-c) 30%,var(--surface-container-high)),var(--surface-container-high) 70%)}
-.c-empty .c-big{width:56px!important;height:56px!important;border-radius:42% 58% 61% 39%/45% 45% 55% 55%!important;padding:10px;background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.card-head{left:10px;right:10px;bottom:10px;height:40px;border-radius:20px;padding:0 12px 0 6px;
-  background:color-mix(in srgb,var(--surface-container-highest) 80%,transparent);backdrop-filter:blur(14px) saturate(1.4)}
-.card-head .c-ico{width:28px;height:28px;padding:4px;border-radius:50%;background:var(--surface);box-sizing:border-box}
-.card.active .card-head{background:var(--tab-c);color:#fff}
-.card > .c-x{top:10px;right:10px;width:30px;height:30px;background:rgba(0,0,0,.38);color:#fff;backdrop-filter:blur(10px);box-shadow:none;transition:transform .35s var(--spring)}
-.card > .c-x:active{transform:scale(.85)}
-.c-now{position:absolute;top:12px;left:12px;z-index:3;padding:4px 10px;border-radius:12px;background:var(--tab-c);color:#fff;font-size:11.5px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.fab{border-radius:28px;box-shadow:0 8px 24px color-mix(in srgb,var(--primary) 40%,transparent);transition:border-radius .45s var(--spring),transform .35s var(--spring)}
-.fab:active{border-radius:18px;transform:scale(.95)}
-@media (prefers-reduced-motion:reduce){.card{animation:none!important}}
-.sw-grid.settled .card{animation:none!important}
+
 
 /* 1.0.4 — on websites the page reaches the bottom edge, so the bar sits lower too */
 :root:not(.tablet) #bar.page { padding-bottom: calc(var(--sb) * .75); transition: padding-bottom .45s var(--spring); }
@@ -917,3 +890,39 @@ body { font-size: 15.5px; }
 /* the menu opens just above the bar, wherever the bar is */
 :root:not(.tablet) #sheet { bottom: calc(var(--sb) + var(--bar-h) + 6px); }
 :root:not(.tablet):has(#bar.page) #sheet { bottom: calc(var(--sb) * .75 + var(--bar-h) + 6px); }
+
+/* =========================================================
+   v1.1 — tabs page, redone: calm, tidy, M3 Expressive.
+   Each card is a tonal tile: the page preview sits inside it with its own rounded corners,
+   the site name sits underneath, the close button floats on the preview.
+   ========================================================= */
+#switcher:not(.ghosts) { background: var(--surface-dim); }
+.sw-head { padding: 12px 16px 10px; gap: 10px; }
+.sw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 4px 14px calc(120px + var(--sb)); align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.card { position: relative; display: flex; flex-direction: column; height: auto; aspect-ratio: auto; min-height: 0; padding: 6px; border-radius: 28px; overflow: visible; top: 0 !important;
+  background: var(--surface-container); box-shadow: none !important; outline: 0 !important; animation: none !important; transform: none;
+  transition: border-radius .45s var(--spring), background-color .25s, transform .35s var(--spring); contain: layout paint; }
+:root.dark .card { background: var(--surface-container); box-shadow: none !important; }
+.card:active { transform: scale(.97); border-radius: 22px; }
+.card.active { background: var(--tab-container); }
+.card-body { position: relative; inset: auto; aspect-ratio: 3 / 3.6; border-radius: 22px; overflow: hidden; background: var(--surface-container-highest); }
+.card.active .card-body { box-shadow: 0 0 0 2.5px var(--tab-c); }
+.card-body::after { display: none !important; }
+.card-body .c-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transform: none; filter: none; }
+.card-body .c-ntp { position: absolute; inset: 0; display: grid; place-items: center; background: var(--surface-container-high); }
+.card-body .c-ntp .wordmark { --wm-h: 22px; }
+.c-empty { position: absolute; inset: 0; padding: 0 10px; background: color-mix(in srgb, var(--tab-c) 14%, var(--surface-container-high)); }
+.c-empty .c-big { width: 44px !important; height: 44px !important; border-radius: 14px !important; padding: 0; background: none; box-shadow: none; }
+.card-head { position: static; height: 38px; margin: 0; padding: 0 6px 0 6px; gap: 8px; border-radius: 0; background: none !important; box-shadow: none !important; backdrop-filter: none !important;
+  color: var(--on-surface) !important; display: flex; align-items: center; }
+.card.active .card-head { color: var(--tab-on) !important; }
+.card-head .c-ico { width: 20px; height: 20px; padding: 0; border-radius: 6px; background: none; }
+.card-head .c-title { font-size: 13px; font-weight: 600; }
+.card > .c-x { top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 15px; background: color-mix(in srgb, var(--surface-container-highest) 88%, transparent); color: var(--on-surface);
+  box-shadow: 0 1px 4px rgba(0,0,0,.2); backdrop-filter: none; transition: transform .3s var(--spring); }
+.card > .c-x:active { transform: scale(.85); }
+.c-now { display: none; }
+.card.ghost { background: #211933; } .card.ghost .card-head { color: #efe6ff !important; } .card.ghost .card-body { background: #1b1429; }
+#zoomer { will-change: transform; transform-origin: 0 0; overflow: hidden; background-size: cover; background-position: top; }
+.fab { border-radius: 22px; box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 30%, transparent); transition: border-radius .45s var(--spring), transform .35s var(--spring); }
+.fab:active { border-radius: 14px; transform: scale(.95); }

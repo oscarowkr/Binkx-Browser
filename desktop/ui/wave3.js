@@ -365,6 +365,9 @@ const BinkxSetup = (() => {
     () => { const cur = S().mode === 'dark' && S().oled ? 'oled' : S().mode;
       const c = card(t('Light or dark?'), t('OLED is pure black — perfect for night time.'), `<div class="pick-row">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['oled', 'OLED black']].map(([v, l]) => `<button class="pick mode m-${v} ${cur === v ? 'sel' : ''}" data-v="${v}"><i></i>${h(t(l))}</button>`).join('')}</div>`);
       picks(c, '', (v) => { S().oled = v === 'oled'; S().mode = v === 'oled' ? 'dark' : v; A.save(); A.applyMode(); }); },
+    () => { const c = card(t('Pick your style'), t('Both are Material 3 Expressive. Blur adds soft, see-through glass behind menus and bars.'),
+        `<div class="pick-row">${[['m3e', 'Material 3 Expressive'], ['blur', 'With Blur']].map(([v, l]) => `<button class="pick vs vs-${v} ${(S().vstyle || 'm3e') === v ? 'sel' : ''}" data-v="${v}"><i></i>${h(t(l))}</button>`).join('')}</div>`);
+      picks(c, '', (v) => { S().vstyle = v; A.save(); document.documentElement.classList.toggle('m3blur', v === 'blur'); }); },
     () => { const c = card(t('Pick your AI'), t('One tap on the AI button opens it. You can change it any time.'), `<div class="pick-list ai">${AIS.map((ai) => `<button class="pick ai-pick ${pinnedAI(S()).id === ai.id ? 'sel' : ''}" data-v="${ai.id}">${aiBadgeHtml(ai, 40)}<span><b>${ai.name}${ai.rec ? ` <em>${h(t('Recommended'))}</em>` : ''}</b><small>${h(ai.blurb)}</small></span></button>`).join('')}</div>`, { cls: 'wide', icon: '🤖' });
       picks(c, '', (v) => { S().ai = v; A.save(); A.onAI && A.onAI(); }); },
     () => { const c = card(t('How do you search?'), '', `<div class="pick-list">${Object.entries(A.engines).map(([k, e]) => `<button class="pick ${S().engine === k ? 'sel' : ''}" data-v="${k}">${h(e.name)}</button>`).join('')}</div>`);
