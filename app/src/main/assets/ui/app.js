@@ -285,6 +285,7 @@ function closeTab(id) {
   const i = tabs.findIndex((t) => t.id === id);
   if (i < 0) return;
   const tab = tabs[i];
+  if (tab.pair) { const mate = tabs.find((t) => t.id === tab.pair); if (mate) mate.pair = null; tab.pair = null; }
   if (tab.url && !tab.ghost) closedStack.push(tab.url);
   tabs.splice(i, 1);
   const wasShown = activeId === id && !overlayOpen('switcher');
@@ -343,6 +344,7 @@ window.fromNative = (ev, d) => {
       break;
     }
     case 'dark': if (settings.mode === 'system') { isDark = !!d.on; applyMode(); } break;
+    case 'paneTap': if (tab && tab.id !== activeId) { activeId = tab.id; haptic('soft'); render(); } break;
     case 'loading':
       if (!tab) return;
       tab.loading = d.on;
@@ -456,8 +458,16 @@ function syncUi() {
   }
   const imm = visible && !tablet; // the page keeps its full-screen size even while a menu or panel is open
   if (imm !== lastImm && N.setImmersive) { lastImm = imm; N.setImmersive(imm); }
-  const shown = visible ? tab.id : -1;
-  if (shown !== lastShown) { lastShown = shown; N.showTab(shown); }
+  const mate = visible && tablet && tab.pair ? tabs.find((t) => t.id === tab.pair && t.url && !t.error) : null;
+  if (mate && N.showPair) {
+    const [l, r] = tabs.indexOf(tab) < tabs.indexOf(mate) ? [tab, mate] : [mate, tab];
+    const key = `p${l.id}:${r.id}`;
+    if (key !== lastShown) { lastShown = key; N.showPair(l.id, r.id, pairRatio, tab.id); } else if (N.setPairFocus) N.setPairFocus(tab.id);
+  } else {
+    const shown = visible ? tab.id : -1;
+    if (shown !== lastShown) { lastShown = shown; N.showTab(shown); }
+  }
+  placePairDivider(mate && !overlay ? (tabs.indexOf(tab) < tabs.indexOf(mate) ? tab : mate) : null);
   const secure = !!(tab && tab.ghost) || (overlay === 'switcher' && switcherGhost);
   if (secure !== lastSecure && N.setSecure) { lastSecure = secure; N.setSecure(secure); }
   N.setBackEnabled(backAvailable());
@@ -589,13 +599,17 @@ function spinReload(btn) {
 function renderStrip() {
   if (!isTablet()) return;
   const strip = $('#tabstrip');
+  const before = new Map([...strip.querySelectorAll('.strip-tab')].map((el) => [el.dataset.id, el.getBoundingClientRect().left]));
   strip.innerHTML = '';
   const cur = activeTab();
   const list = cur && cur.ghost ? ghostTabs() : normalTabs();
-  list.forEach((t) => {
+  list.forEach((t, i) => {
     const tt = tabTones(t);
     const b = document.createElement('div');
-    b.className = 'strip-tab' + (t.id === activeId ? ' active' : '');
+    const mate = t.pair && list.find((x) => x.id === t.pair);
+    const pairSide = mate ? (list.indexOf(mate) > i ? ' pair-l' : ' pair-r') : '';
+    b.className = 'strip-tab' + (t.id === activeId || (mate && mate.id === activeId) ? ' active' : '') + (t.id === activeId ? ' focus' : '') + pairSide;
+    b.dataset.id = t.id;
     b.style.setProperty('--tab-c', t.ghost ? '#b89cff' : tt.primary);
     b.style.setProperty('--tab-container', t.ghost ? '#3b2a5c' : tt.container);
     b.style.setProperty('--tab-on', t.ghost ? '#efe6ff' : tt.onContainer);
@@ -603,8 +617,14 @@ function renderStrip() {
       <span class="st-title">${esc(t.title)}</span><button class="st-x" aria-label="Close tab"><svg><use href="#i-close"/></svg></button>`;
     const img = b.querySelector('img');
     if (img) img.onerror = () => { img.style.visibility = 'hidden'; };
-    b.addEventListener('click', (e) => { if (e.target.closest('.st-x')) closeTab(t.id); else activate(t.id); });
+    b.addEventListener('click', (e) => { if (b._dragged) return; if (e.target.closest('.st-x')) stripClose(b, t); else activate(t.id); });
+    stripDrag(b, t);
     strip.appendChild(b);
+    // springs, like Windows: new tabs grow in, the others glide to their new spots
+    if (!MOTION) return;
+    const was = before.get(String(t.id));
+    if (was == null) b.animate([{ opacity: 0, transform: 'translateY(8px) scale(.85)', maxWidth: '0px' }, { opacity: 1, transform: 'none', maxWidth: '240px' }], { duration: dur(460), easing: EASE });
+    else { const dx = was - b.getBoundingClientRect().left; if (Math.abs(dx) > 1) b.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: dur(480), easing: EASE }); }
   });
   const nb = document.createElement('button');
   nb.className = 'strip-new';
@@ -612,8 +632,90 @@ function renderStrip() {
   nb.innerHTML = `<svg><use href="#i-${cur && cur.ghost ? 'ghost' : 'add'}"/></svg>`;
   nb.onclick = () => createTab(null, { ghost: !!(cur && cur.ghost) });
   strip.appendChild(nb);
-  const act = strip.querySelector('.active');
+  const act = strip.querySelector('.focus');
   if (act) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function stripClose(b, t) {
+  haptic('tick');
+  if (!MOTION) return closeTab(t.id);
+  b.style.pointerEvents = 'none';
+  b.animate([{ opacity: 1, transform: 'none', maxWidth: b.offsetWidth + 'px' }, { opacity: 0, transform: 'scale(.8)', maxWidth: '0px', paddingLeft: '0px', paddingRight: '0px' }], { duration: dur(220), easing: 'cubic-bezier(.3,0,.8,.15)', fill: 'forwards' }).onfinish = () => closeTab(t.id);
+}
+// hold a tab, then drag: drop on a tab's edge to move it there, or on its middle to make a Tab Pair (just like Windows)
+function stripDrag(el, t) {
+  let hold = 0, sx = 0, dragging = false, startX = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.st-x')) return;
+    sx = e.clientX; el._dragged = false;
+    hold = setTimeout(() => { dragging = true; startX = sx; haptic('confirm'); el.classList.add('lifted'); el.setPointerCapture(e.pointerId); }, 300);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!dragging) { if (Math.abs(e.clientX - sx) > 8) clearTimeout(hold); return; }
+    el._dragged = true;
+    el.style.transform = `translateX(${e.clientX - startX}px) scale(1.05)`;
+    const over = [...$('#tabstrip').querySelectorAll('.strip-tab')].find((o) => { if (o === el) return false; const r = o.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right; });
+    $('#tabstrip').querySelectorAll('.strip-tab').forEach((o) => o.classList.remove('drop-l', 'drop-r', 'drop-pair'));
+    if (over) { const r = over.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; over.classList.add(x < .3 ? 'drop-l' : x > .7 ? 'drop-r' : 'drop-pair'); }
+  });
+  const end = () => {
+    clearTimeout(hold);
+    if (!dragging) return;
+    dragging = false; el.classList.remove('lifted'); el.style.transform = '';
+    const over = $('#tabstrip').querySelector('.drop-l, .drop-r, .drop-pair');
+    // dragging a paired tab anywhere else splits the pair
+    if (t.pair && !(over && over.classList.contains('drop-pair'))) { const m = tabs.find((x) => x.id === t.pair); if (m) m.pair = null; t.pair = null; haptic('soft'); }
+    if (over) {
+      const target = tabs.find((x) => x.id === Number(over.dataset.id));
+      if (over.classList.contains('drop-pair')) pairTabs(target, t);
+      else { const from = tabs.indexOf(t); tabs.splice(from, 1); tabs.splice(tabs.indexOf(target) + (over.classList.contains('drop-r') ? 1 : 0), 0, t); saveSession(); }
+      over.classList.remove('drop-l', 'drop-r', 'drop-pair');
+    }
+    setTimeout(() => { el._dragged = false; }, 50);
+    renderStrip(); syncUi();
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+/* ---------------- Tab Pairs (tablets) ---------------- */
+var pairRatio = 0.5;
+function pairTabs(a, b) {
+  if (!a || !b || a === b || !isTablet()) return;
+  [a, b].forEach((x) => { if (x.pair) { const m = tabs.find((y) => y.id === x.pair); if (m) m.pair = null; } });
+  a.pair = b.id; b.pair = a.id;
+  tabs.splice(tabs.indexOf(b), 1); tabs.splice(tabs.indexOf(a) + 1, 0, b); // pairs sit together
+  if (b.pending) startLoad(b, b.pending);
+  activeId = b.id; haptic('confirm');
+  notify({ title: 'Tab Pair made', sub: 'Drag the middle bar to resize · hold a tab to split them', icon: 'check' });
+  render(); saveSession();
+}
+function unpairTab(t) { const m = t && t.pair && tabs.find((x) => x.id === t.pair); if (m) m.pair = null; if (t) t.pair = null; render(); }
+function placePairDivider(left) {
+  let d = $('#pairDiv');
+  if (!left) { if (d) d.hidden = true; return; }
+  if (!d) {
+    d = document.createElement('div'); d.id = 'pairDiv'; d.innerHTML = '<i></i>';
+    document.body.appendChild(d);
+    let sx = 0, r0 = 0, raf = 0;
+    d.addEventListener('pointerdown', (e) => { d.setPointerCapture(e.pointerId); sx = e.clientX; r0 = pairRatio; d.classList.add('drag'); haptic('tick'); });
+    d.addEventListener('pointermove', (e) => {
+      if (!d.classList.contains('drag')) return;
+      const pr = pageRect();
+      pairRatio = Math.min(.75, Math.max(.25, r0 + (e.clientX - sx) / (pr.width - 12)));
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; N.setPairRatio(pairRatio); placePairDivider(tabs.find((t) => t.pair) && $('#pairDiv')._left); });
+    });
+    const up = () => {
+      if (!d.classList.contains('drag')) return;
+      d.classList.remove('drag');
+      const snap = [1 / 3, .5, 2 / 3].find((s) => Math.abs(s - pairRatio) < .04); // gentle snap to thirds and half
+      if (snap) { pairRatio = snap; N.setPairRatio(snap); }
+      haptic('soft'); placePairDivider(d._left);
+    };
+    d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+  }
+  d._left = left;
+  const pr = pageRect();
+  const x = pr.left + (pr.width - 12) * pairRatio;
+  Object.assign(d.style, { left: x - 10 + 'px', top: pr.top + 'px', height: pr.height + 'px' });
+  d.hidden = false;
 }
 
 /* ---------------- bar buttons ---------------- */

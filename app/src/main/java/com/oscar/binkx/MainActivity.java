@@ -215,7 +215,13 @@ public class MainActivity extends Activity {
         ui = new WebView(this) {
             private boolean passing = false;
             @Override public boolean dispatchTouchEvent(MotionEvent ev) {
-                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) passing = !uiFull && !inUiStrip(ev.getY());
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    passing = !uiFull && !inUiStrip(ev.getY()) && !onDivider(ev.getX(), ev.getY());
+                    if (passing && pairA >= 0) { // tapping a side of a Tab Pair makes it the active tab
+                        int hit = ev.getX() < pageHost.getLeft() + pairSplitPx() ? pairA : pairB;
+                        if (hit != pairFocus) { pairFocus = hit; send("paneTap", obj("id", hit)); }
+                    }
+                }
                 if (passing) return false;
                 return super.dispatchTouchEvent(ev);
             }
@@ -357,6 +363,7 @@ public class MainActivity extends Activity {
         if (ul.height != MATCH) { ul.height = MATCH; ul.gravity = Gravity.TOP; ui.setLayoutParams(ul); }
         // keyboard open on a web page: the bottom bar steps aside
         ui.setVisibility(!uiFull && pageTopDp == 0 && imeBottom > 0 ? View.GONE : View.VISIBLE);
+        if (pairA >= 0) pageHost.post(this::layoutPair);
     }
 
     private boolean immersive = false;
@@ -727,6 +734,9 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void showTab(int id) { main.post(() -> showPage(id)); }
+        @JavascriptInterface public void showPair(int a, int b, float ratio, int focus) { main.post(() -> showPair(a, b, ratio, focus)); }
+        @JavascriptInterface public void setPairRatio(float r) { main.post(() -> { pairRatio = r; layoutPair(); }); }
+        @JavascriptInterface public void setPairFocus(int id) { main.post(() -> { pairFocus = id; shownTab = id; }); }
         @JavascriptInterface public void closeTab(int id) {
             main.post(() -> {
                 WebView w = tabs.remove(id);
@@ -997,7 +1007,50 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ------------------------------------------------------------------ Tab Pairs (tablets): two pages side by side
+    private int pairA = -1, pairB = -1, pairFocus = -1;
+    private float pairRatio = 0.5f;
+    private static final int PAIR_GAP_DP = 12;
+    private int pairSplitPx() { int w = pageHost.getWidth(); return Math.round((w - px(PAIR_GAP_DP)) * pairRatio); }
+    private boolean onDivider(float x, float y) {
+        if (pairA < 0) return false;
+        float sx = pageHost.getLeft() + pairSplitPx();
+        return x > sx - px(10) && x < sx + px(PAIR_GAP_DP) + px(10) && y > pageHost.getTop() && y < pageHost.getBottom();
+    }
+    private void layoutPair() {
+        if (pairA < 0) return;
+        int w = pageHost.getWidth(), gap = px(PAIR_GAP_DP), lw = pairSplitPx();
+        WebView a = tabs.get(pairA), b = tabs.get(pairB);
+        if (a != null) { FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) a.getLayoutParams(); p.width = lw; p.leftMargin = 0; p.gravity = Gravity.START; a.setLayoutParams(p); }
+        if (b != null) { FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) b.getLayoutParams(); p.width = Math.max(1, w - lw - gap); p.leftMargin = lw + gap; p.gravity = Gravity.START; b.setLayoutParams(p); }
+    }
+    private void resetPaneLayout(WebView v) {
+        if (v == null) return;
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
+        if (p.width != MATCH || p.leftMargin != 0) { p.width = MATCH; p.leftMargin = 0; v.setLayoutParams(p); }
+    }
+    private void showPair(int a, int b, float ratio, int focus) {
+        for (int k : new java.util.ArrayList<>(tabs.keySet())) {
+            WebView v = tabs.get(k);
+            if (v == null) continue;
+            if (k == a || k == b) { v.onResume(); v.setVisibility(View.VISIBLE); }
+            else if (v.getVisibility() == View.VISIBLE) { v.setVisibility(View.GONE); v.onPause(); resetPaneLayout(v); }
+        }
+        pairA = a; pairB = b; pairRatio = ratio; pairFocus = focus; shownTab = focus;
+        pageHost.post(this::layoutPair);
+        layoutPair();
+    }
+    private void endPair() {
+        if (pairA < 0) return;
+        int a = pairA, b = pairB;
+        pairA = pairB = pairFocus = -1;
+        resetPaneLayout(tabs.get(a)); resetPaneLayout(tabs.get(b));
+        WebView vb = tabs.get(b); if (vb != null && b != shownTab) { vb.setVisibility(View.GONE); vb.onPause(); }
+        WebView va = tabs.get(a); if (va != null && a != shownTab) { va.setVisibility(View.GONE); va.onPause(); }
+    }
+
     private void showPage(int id) {
+        endPair();
         if (shownTab >= 0 && shownTab != id) {
             WebView old = tabs.get(shownTab);
             if (old != null) { captureThumb(shownTab); old.setVisibility(View.GONE); old.onPause(); }
