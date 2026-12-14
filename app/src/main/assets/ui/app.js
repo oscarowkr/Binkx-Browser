@@ -483,6 +483,20 @@ function onBottomProbe(tab, hit) {
   tab.smart = true;
   if (tab.id === activeId) { smartPeek = false; syncUi(); }
 }
+// swipe down on the bar to tuck it away any time; swipe up (or tap) to bring it back
+(() => {
+  let y0 = null, x0 = 0, done = false;
+  const bar = $('#bar');
+  bar.addEventListener('touchstart', (e) => { const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; done = false; }, { passive: true });
+  bar.addEventListener('touchmove', (e) => {
+    if (y0 === null || done || overlay) return;
+    const t = e.touches[0], dy = t.clientY - y0;
+    if (Math.abs(t.clientX - x0) > Math.abs(dy)) return;
+    if (dy > 26 && !barCollapsed) { done = true; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); collapseBar(); }
+    else if (dy < -26 && barCollapsed) { done = true; expandBar(); }
+  }, { passive: true });
+  bar.addEventListener('touchend', () => { y0 = null; }, { passive: true });
+})();
 function collapseBar() { if (!barCollapsed && !isTablet()) { barCollapsed = true; haptic('soft'); syncUi(); } }
 function expandBar() { if (barCollapsed) { barCollapsed = false; haptic('soft'); syncUi(); } }
 window.addEventListener('resize', () => {
