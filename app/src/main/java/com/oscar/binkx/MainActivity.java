@@ -345,7 +345,7 @@ public class MainActivity extends Activity {
         if (pageHost == null || ui == null) return;
         FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) pageHost.getLayoutParams();
         // full-screen browsing: the page runs right down behind the gesture bar (status bar stays)
-        boolean imm = immersive && !uiFull && pageTopDp == 0;
+        boolean imm = immersive && pageTopDp == 0; // stays full-screen behind menus, settings and the tabs page too
         pl.topMargin = insetTop + px(pageTopDp) + px(cardGapDp);
         pl.leftMargin = insetLeft + px(cardSideDp);
         pl.rightMargin = insetRight + px(cardSideDp);

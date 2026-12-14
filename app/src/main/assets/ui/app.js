@@ -454,7 +454,7 @@ function syncUi() {
     lastUi = key;
     N.setUi(full, Math.ceil(barH + notifH), tablet ? BAR_TABLET : 0, tablet ? 0 : (smartOn() ? BAR_MINI : PAGE_BOTTOM));
   }
-  const imm = visible && !overlay && !tablet;
+  const imm = visible && !tablet; // the page keeps its full-screen size even while a menu or panel is open
   if (imm !== lastImm && N.setImmersive) { lastImm = imm; N.setImmersive(imm); }
   const shown = visible ? tab.id : -1;
   if (shown !== lastShown) { lastShown = shown; N.showTab(shown); }
