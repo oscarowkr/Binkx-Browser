@@ -1448,7 +1448,8 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
-  segRow(look, 'Visual style', 'vstyle', [['m3e', 'Material 3 Expressive'], ['blur', 'M3 Expressive + Blur']], () => themeSwap(applyVisualStyle));
+  { const r = document.createElement('div'); r.className = 'seg-row vs-row'; r.innerHTML = `<span class="sr-label">Visual style</span>${vstyleTiles(settings.vstyle || 'm3e')}`;
+    bindVstyle(r, (v) => { settings.vstyle = v; saveSettings(); themeSwap(applyVisualStyle); }); look.appendChild(r); }
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));

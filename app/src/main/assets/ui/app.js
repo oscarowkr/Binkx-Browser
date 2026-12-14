@@ -386,7 +386,7 @@ window.fromNative = (ev, d) => {
       break;
     }
     case 'closed': closeTab(d.id); break;
-    case 'thumb': if (tab) { tab.thumb = d.data; thumbSave(tab.url, d.data); if (thumbWaiter && thumbWaiter.id === tab.id) thumbWaiter.done(); if (overlay === 'switcher') updateCardThumb(tab); } break;
+    case 'thumb': if (tab) { tab.thumb = d.data; thumbSave(tab.url, d.data); if (tab.id === activeId) syncBlurBg(); if (thumbWaiter && thumbWaiter.id === tab.id) thumbWaiter.done(); if (overlay === 'switcher') updateCardThumb(tab); } break;
     case 'suggest': onSuggest(d); break;
     case 'dl': onDownload(d); break;
     case 'open': { const target = resolveInput(d.url); if (target) createTab(target); break; }
@@ -456,6 +456,7 @@ function syncUi() {
   }
   const imm = visible && !overlay && !tablet;
   if (imm !== lastImm && N.setImmersive) { lastImm = imm; N.setImmersive(imm); }
+  if (typeof syncBlurBg === 'function') syncBlurBg();
   const shown = visible ? tab.id : -1;
   if (shown !== lastShown) { lastShown = shown; N.showTab(shown); }
   const secure = !!(tab && tab.ghost) || (overlay === 'switcher' && switcherGhost);
@@ -1527,7 +1528,8 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
-  segRow(look, 'Visual style', 'vstyle', [['m3e', 'Material 3 Expressive'], ['blur', 'M3 Expressive + Blur']], () => themeSwap(applyVisualStyle));
+  { const r = document.createElement('div'); r.className = 'seg-row vs-row'; r.innerHTML = `<span class="sr-label">Visual style</span>${vstyleTiles(settings.vstyle || 'm3e')}`;
+    bindVstyle(r, (v) => { settings.vstyle = v; saveSettings(); themeSwap(applyVisualStyle); }); look.appendChild(r); }
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
@@ -1978,3 +1980,17 @@ setTimeout(() => { try { BinkxPre.check(N.version()); } catch (e) {} }, 1200);
 /* Visual style: Material 3 Expressive (default) or Material 3 Expressive with Blur */
 function applyVisualStyle() { document.documentElement.classList.toggle('m3blur', settings.vstyle === 'blur'); }
 applyVisualStyle();
+
+// Blur style on Android: websites are drawn by the system underneath Binkx, so menus can't blur them directly.
+// Instead, a soft blurred snapshot of the page sits behind any open menu or panel.
+var blurFor = null;
+function syncBlurBg() {
+  let blurBg = document.getElementById('blurBg');
+  if (!blurBg) { blurBg = document.createElement('div'); blurBg.id = 'blurBg'; document.body.prepend(blurBg); }
+  const tab = activeTab();
+  const on = settings.vstyle === 'blur' && !!overlay && pageVisible() && !isTablet();
+  if (on && tab && blurFor !== tab.id) { blurFor = tab.id; if (tab.thumb) blurBg.style.backgroundImage = `url(${tab.thumb})`; N.capture(tab.id); }
+  if (on && tab && tab.thumb) blurBg.style.backgroundImage = `url(${tab.thumb})`;
+  if (!on) blurFor = null;
+  blurBg.classList.toggle('on', on && !!(tab && tab.thumb));
+}
