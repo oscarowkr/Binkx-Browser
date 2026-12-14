@@ -33,8 +33,8 @@ const BinkxUpdate = (() => {
     build();
     info = i;
     el.querySelector('.ug-logo').innerHTML = opts.wordmark ? opts.wordmark() : 'Binkx';
-    el.querySelector('.ug-chip').textContent = `${i.current || '?'}  →  ${i.version}`;
-    el.querySelector('.ug-text').textContent = `Binkx ${i.version} is out. Update to keep browsing — it only takes a few seconds and keeps all your tabs, bookmarks and settings.`;
+    el.querySelector('.ug-chip').textContent = `${window.BINKX_RELEASE || i.current || '?'}  →  ${i.name || i.version}`;
+    el.querySelector('.ug-text').textContent = `${i.name || 'Binkx ' + i.version} is out. Update to keep browsing — it only takes a few seconds and keeps all your tabs, bookmarks and settings.`;
     el.querySelector('.ug-notes').innerHTML = notesHtml(i.notes);
     el.querySelector('.ug-hint').textContent = opts.hint || '';
     setState({ state: 'idle' });

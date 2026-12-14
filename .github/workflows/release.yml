@@ -17,7 +17,9 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - name: Google font
-        run: python3 tools/fetch_font.py app/src/main/assets/ui/fonts
+        run: |
+          python3 tools/fetch_font.py app/src/main/assets/ui/fonts
+          printf "window.BINKX_RELEASE = '%s';\n" "$(cat RELEASE_NAME)" > app/src/main/assets/ui/release.js
       - name: Signing key (from repo secrets, never stored in the code)
         env:
           KS: ${{ secrets.BINKX_KEYSTORE_B64 }}
@@ -39,7 +41,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Google font
-        run: python tools/fetch_font.py desktop/ui/fonts
+        shell: bash
+        run: |
+          python tools/fetch_font.py desktop/ui/fonts
+          printf "window.BINKX_RELEASE = '%s';\n" "$(cat RELEASE_NAME)" > desktop/ui/release.js
       - name: Build installer
         shell: bash
         working-directory: desktop

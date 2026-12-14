@@ -55,6 +55,7 @@ public final class Updates {
             }
             JSONObject o = new JSONObject();
             o.put("version", tag);
+            o.put("name", r.optString("name", ""));
             o.put("apk", apk == null ? RELEASES : apk);
             o.put("notes", r.optString("body", ""));
             return o;
@@ -86,14 +87,14 @@ public final class Updates {
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("binkx-updates", ExistingPeriodicWorkPolicy.KEEP, req);
     }
 
-    static void notifyUpdate(Context ctx, String version) {
+    static void notifyUpdate(Context ctx, String version, String name) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("updates", "Binkx updates", NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("binkxUpdate", true);
         PendingIntent pi = PendingIntent.getActivity(ctx, 7, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, "updates")
                 .setSmallIcon(R.mipmap.ic_launcher_mono)
-                .setContentTitle("Binkx " + version + " is here ✨")
+                .setContentTitle((name == null || name.isEmpty() ? "Binkx " + version : name) + " is here ✨")
                 .setContentText("Tap to update — it only takes a few seconds")
                 .setContentIntent(pi).setAutoCancel(true);
         try { NotificationManagerCompat.from(ctx).notify(42, n.build()); } catch (SecurityException ignored) { }
@@ -109,7 +110,7 @@ public final class Updates {
             String v = l.optString("version");
             android.content.SharedPreferences sp = ctx.getSharedPreferences("binkx", Context.MODE_PRIVATE);
             if (newer(v, current(ctx)) && !v.equals(sp.getString("notified", ""))) {
-                Updates.notifyUpdate(ctx, v);
+                Updates.notifyUpdate(ctx, v, l.optString("name"));
                 sp.edit().putString("notified", v).apply();
             }
             return Result.success();

@@ -1448,8 +1448,6 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
-  { const r = document.createElement('div'); r.className = 'seg-row vs-row'; r.innerHTML = `<span class="sr-label">Visual style</span>${vstyleTiles(settings.vstyle || 'm3e')}`;
-    bindVstyle(r, (v) => { settings.vstyle = v; saveSettings(); themeSwap(applyVisualStyle); }); look.appendChild(r); }
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
@@ -1545,7 +1543,7 @@ function renderSettings(body) {
   // About
   const ab = section('About');
   ab.insertAdjacentHTML('beforeend', `<div class="about"><img src="../assets/icon.png" alt="">
-    <div><b>Binkx Browse</b><br><span>Version ${esc(APP.version)} · built on Chromium via Electron</span></div></div>`);
+    <div><b>Binkx Browse</b><br><span>${esc(window.BINKX_RELEASE || 'Version ' + APP.version)} · built on Chromium via Electron</span></div></div>`);
 }
 
 const ZOOM_STEPS = [-1.2239, -0.5779, 0, 0.5228, 1.2239]; // ≈ 80%, 90%, 100%, 110%, 125%
@@ -2290,7 +2288,7 @@ BinkxUpdate.init({
 if (api.onFileOpen) api.onFileOpen((url) => createTab(url));
 if (api.onGhState) api.onGhState((d) => BinkxUpdate.state(d));
 if (api.onGhShow) api.onGhShow((i) => BinkxUpdate.show(i));
-if (api.onGhFound) api.onGhFound((i) => notify({ title: `Binkx ${i.version} is here`, sub: 'Update in one click — your tabs stay put', icon: 'download', action: 'Update', onAction: () => BinkxUpdate.show(i), timeout: 15000 }));
+if (api.onGhFound) api.onGhFound((i) => notify({ title: `${i.name || 'Binkx ' + i.version} is here`, sub: 'Update in one click — your tabs stay put', icon: 'download', action: 'Update', onAction: () => BinkxUpdate.show(i), timeout: 15000 }));
 new MutationObserver(() => microTag($('#trayBody'))).observe($('#trayBody'), { childList: true, subtree: true });
 
 // holiday logos follow the new tab page around
@@ -2313,7 +2311,3 @@ $('#omnibox').appendChild($('#loadbar')); // loading wave lives inside the addre
 window.binkxTester = { get: () => api.ghTester ? api.ghTester(null) : Promise.resolve(false), set: async (on) => { await api.ghTester(on); if (api.ghCheck) api.ghCheck(); } };
 
 setTimeout(() => { if (api.appVersion) api.appVersion().then((v) => BinkxPre.check(v)).catch(() => {}); }, 1200);
-
-/* Visual style: Material 3 Expressive (default) or Material 3 Expressive with Blur */
-function applyVisualStyle() { document.documentElement.classList.toggle('m3blur', settings.vstyle === 'blur'); }
-applyVisualStyle();

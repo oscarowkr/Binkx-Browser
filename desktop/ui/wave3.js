@@ -261,7 +261,7 @@ function legalCard(body, extra = '') {
   const c = document.createElement('div');
   c.className = 'set-card legal';
   c.innerHTML = `<h3>${t('Copyright & legal')}</h3>
-    <p><b>Binkx Browse · Public Beta 1</b> © ${new Date().getFullYear()} OWKR. All rights reserved.</p>
+    <p><b>Binkx Browse · ${window.BINKX_RELEASE || 'Public Beta'}</b> © ${new Date().getFullYear()} OWKR. All rights reserved.</p>
     <p>Binkx runs on the open-source Chromium engine (BSD licence)${extra}. The Google Sans Flex font is used under the SIL Open Font License 1.1.</p>
     <p>Site icons are loaded from Google’s favicon service. ChatNeo, ChatGPT, Gemini, Claude, Grok, Perplexity, Muse and all other names and logos belong to their owners — Binkx just links to them and isn’t made or endorsed by them.</p>
     <p>Binkx Link messages are encrypted on your device before they’re sent. Binkx doesn’t sell or share your browsing.</p>
@@ -365,8 +365,6 @@ const BinkxSetup = (() => {
     () => { const cur = S().mode === 'dark' && S().oled ? 'oled' : S().mode;
       const c = card(t('Light or dark?'), t('OLED is pure black — perfect for night time.'), `<div class="pick-row">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['oled', 'OLED black']].map(([v, l]) => `<button class="pick mode m-${v} ${cur === v ? 'sel' : ''}" data-v="${v}"><i></i>${h(t(l))}</button>`).join('')}</div>`);
       picks(c, '', (v) => { S().oled = v === 'oled'; S().mode = v === 'oled' ? 'dark' : v; A.save(); A.applyMode(); }); },
-    () => { const c = card(t('Pick your style'), t('Standard is classic Material 3 Expressive. Blur adds soft, see-through glass behind menus and bars.'), vstyleTiles(S().vstyle || 'm3e'));
-      bindVstyle(c, (v) => { S().vstyle = v; A.save(); document.documentElement.classList.toggle('m3blur', v === 'blur'); }); },
     () => { const c = card(t('Pick your AI'), t('One tap on the AI button opens it. You can change it any time.'), `<div class="pick-list ai">${AIS.map((ai) => `<button class="pick ai-pick ${pinnedAI(S()).id === ai.id ? 'sel' : ''}" data-v="${ai.id}">${aiBadgeHtml(ai, 40)}<span><b>${ai.name}${ai.rec ? ` <em>${h(t('Recommended'))}</em>` : ''}</b><small>${h(ai.blurb)}</small></span></button>`).join('')}</div>`, { cls: 'wide', icon: '🤖' });
       picks(c, '', (v) => { S().ai = v; A.save(); A.onAI && A.onAI(); }); },
     () => { const c = card(t('How do you search?'), '', `<div class="pick-list">${Object.entries(A.engines).map(([k, e]) => `<button class="pick ${S().engine === k ? 'sel' : ''}" data-v="${k}">${h(e.name)}</button>`).join('')}</div>`);
@@ -625,17 +623,3 @@ const BinkxPre = (() => {
   }
   return { check };
 })();
-
-/* ---------------- Visual style picker (Settings + welcome tour): Google-style preview tiles ---------------- */
-const VSTYLES = [['m3e', 'Standard'], ['blur', 'Blur']];
-function vstyleTiles(cur) {
-  return `<div class="vs-tiles">${VSTYLES.map(([v, l]) => `<button class="vs-tile ${cur === v ? 'sel' : ''}" data-v="${v}" aria-pressed="${cur === v}">
-    <span class="vs-prev vs-${v}"><i class="vs-wall"></i><i class="vs-card"><b></b><b></b><b></b></i><i class="vs-bar"></i></span>
-    <span class="vs-lbl"><span class="vs-radio"></span>${t(l)}</span></button>`).join('')}</div>`;
-}
-function bindVstyle(root, onPick) {
-  root.querySelectorAll('.vs-tile').forEach((b) => b.onclick = () => {
-    root.querySelectorAll('.vs-tile').forEach((x) => { x.classList.toggle('sel', x === b); x.setAttribute('aria-pressed', x === b); });
-    onPick(b.dataset.v);
-  });
-}

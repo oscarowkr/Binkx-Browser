@@ -441,7 +441,7 @@ async function ghLatest() {
     const j = isTester() ? (await getJson(GH_LATEST.replace('/latest', '?per_page=1')))[0] : await getJson(GH_LATEST);
     const version = String(j.tag_name || '').replace(/^v/, '').replace(/-.*$/, '');
     const exe = (j.assets || []).find((a) => /\.exe$/i.test(a.name));
-    const info = { version, current: VERSION, newer: newerThan(version, VERSION), exe: exe && exe.browser_download_url, page: j.html_url, notes: j.body || '' };
+    const info = { version, name: j.name || '', current: VERSION, newer: newerThan(version, VERSION), exe: exe && exe.browser_download_url, page: j.html_url, notes: j.body || '' };
     log('update check: latest ' + version + ', running ' + VERSION + (info.newer ? ' → update needed' : ''));
     return info;
   } catch (e) { log('update check failed: ' + e.message); return { offline: true }; }
