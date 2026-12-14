@@ -912,5 +912,8 @@ body { font-size: 15.5px; }
 .sw-grid.settled .card{animation:none!important}
 
 /* 1.0.4 — on websites the page reaches the bottom edge, so the bar sits lower too */
-:root:not(.tablet) #bar.page { padding-bottom: calc(var(--sb) * .35); transition: padding-bottom .45s var(--spring); }
-:root:not(.tablet) #bar.page .mini { bottom: calc(var(--sb) * .35); }
+:root:not(.tablet) #bar.page { padding-bottom: calc(var(--sb) * .75); transition: padding-bottom .45s var(--spring); }
+:root:not(.tablet) #bar.page .mini { bottom: calc(var(--sb) * .75); }
+/* the menu opens just above the bar, wherever the bar is */
+:root:not(.tablet) #sheet { bottom: calc(var(--sb) + var(--bar-h) + 6px); }
+:root:not(.tablet):has(#bar.page) #sheet { bottom: calc(var(--sb) * .75 + var(--bar-h) + 6px); }
