@@ -966,8 +966,12 @@ let thumbCache = {}; try { thumbCache = JSON.parse(localStorage.getItem('binkx:t
 function thumbSave(url, data) {
   if (!url || !data) return;
   delete thumbCache[url]; thumbCache[url] = data;
-  const keys = Object.keys(thumbCache); while (keys.length > 24) delete thumbCache[keys.shift()];
-  try { localStorage.setItem('binkx:thumbs', JSON.stringify(thumbCache)); } catch (e) { thumbCache = {}; }
+  const keys = Object.keys(thumbCache); while (keys.length > 40) delete thumbCache[keys.shift()];
+  // if storage is full, drop the oldest previews a few at a time instead of losing them all
+  for (let tries = 0; tries < 8; tries++) {
+    try { localStorage.setItem('binkx:thumbs', JSON.stringify(thumbCache)); return; }
+    catch (e) { const k = Object.keys(thumbCache); if (k.length <= 1) return; k.slice(0, Math.ceil(k.length / 4)).forEach((x) => { if (x !== url) delete thumbCache[x]; }); }
+  }
 }
 function waitForThumb(tab, ms = 260) {
   return new Promise((res) => {
@@ -1035,6 +1039,7 @@ async function openSwitcher() {
   body.style.visibility = 'hidden';
   setZoomer(tab);
   const a = zoomBetween(pageRect(), to, pageCard().r, 20, 420);
+  $('#zoomer').animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(110), easing: 'linear' }); // the live page melts into its picture
   a.onfinish = () => { body.style.visibility = ''; $('#zoomer').hidden = true; a.cancel(); };
 }
 async function closeSwitcher(target = activeTab()) {
@@ -1061,9 +1066,9 @@ async function closeSwitcher(target = activeTab()) {
   sw.hidden = true; sw.getAnimations().forEach((x) => x.cancel()); body.style.visibility = '';
   hideOverlay('switcher');
   // give the real page a moment to draw, then let the picture melt away instead of cutting
-  await wait(90);
+  await wait(120);
   const z = $('#zoomer');
-  await z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(140), fill: 'forwards' }).finished.catch(() => {});
+  await z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(300), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {});
   z.hidden = true; z.getAnimations().forEach((x) => x.cancel());
 }
 function updateCardThumb(tab) {
