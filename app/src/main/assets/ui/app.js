@@ -473,7 +473,10 @@ const smartOn = () => { const t = activeTab(); return !!(t && t.smart && !isTabl
 function scheduleProbe(tab, wait = 650) {
   if (!N.probeBottom || isTablet()) return;
   clearTimeout(probeTimer);
-  probeTimer = setTimeout(() => { if (tab.id === activeId && tab.url && !tab.smart) N.probeBottom(tab.id, BAR_FULL + 12); }, wait);
+  // check a few times: lots of sites (and web apps) only draw their bottom nav after a loading screen
+  const steps = [wait, 2500, 5000, 9000];
+  const run = (i) => { probeTimer = setTimeout(() => { if (tab.id !== activeId || !tab.url || tab.smart) return; N.probeBottom(tab.id, BAR_FULL + 12); if (i + 1 < steps.length) run(i + 1); }, i ? steps[i] - steps[i - 1] : steps[0]); };
+  run(0);
 }
 function onBottomProbe(tab, hit) {
   if (!hit || tab.smart) return;

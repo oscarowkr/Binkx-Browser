@@ -1,5 +1,5 @@
-## 🧪 Public Beta 1.0.3
+## 📱 Public Beta 1.0.4
 **Android:** tap **Binkx.apk** · **Windows:** tap **Binkx-Setup.exe**
 
-- ✅ Every update is now tested before it reaches you, so Binkx stays smooth and reliable
-- ⚡ Little behind-the-scenes polish to make updates even more dependable
+- 📱 Binkx's search bar now spots far more sites and web apps that have their own buttons along the bottom, and moves out of their way
+- 👆 Bottom menus that load in a little later are now noticed too, so you can always tap them

@@ -160,9 +160,11 @@ public class MainActivity extends Activity {
     }
     // looks along the bottom strip of the page for fixed/sticky things you can tap (bottom nav bars, cookie buttons, chat bubbles…)
     private static final String PROBE_JS = "(()=>{try{const H=innerHeight,W=innerWidth,Z=__ZONE__;"
-            + "const tap=e=>e.closest('a,button,input,select,textarea,label,summary,[role=button],[role=tab],[role=link],[onclick],[tabindex]');"
+            + "const tap=e=>!!e.closest('a,button,input,select,textarea,label,summary,svg,[role=button],[role=tab],[role=link],[onclick],[tabindex]')||getComputedStyle(e).cursor==='pointer';"
             + "const fixed=e=>{for(let n=e;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){const p=getComputedStyle(n).position;if(p==='fixed'||p==='sticky')return true;}return false;};"
             + "for(const y of [H-12,H-Z*0.35,H-Z*0.7])for(let x=W*0.08;x<W;x+=W*0.12){const e=document.elementFromPoint(x,y);if(e&&tap(e)&&fixed(e))return true;}"
+            // also any fixed/sticky bar hugging the bottom (nav docks built from plain divs)
+            + "for(const n of document.querySelectorAll('body *')){const s=getComputedStyle(n);if(s.position!=='fixed'&&s.position!=='sticky')continue;if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0||s.pointerEvents==='none')continue;const r=n.getBoundingClientRect();if(r.width>W*0.4&&r.height>24&&r.height<H*0.4&&r.bottom>H-Z&&r.top<H-8&&n.querySelector('a,button,svg,img,[role]'))return true;}"
             + "return false;}catch(e){return false;}})()";
     private final java.util.Map<Integer, PageDownloads> pageDownloads = new HashMap<>();   // pages follow Binkx dark mode
     private int textZoom = 100;         // page text size (%), ignores the system font scale
