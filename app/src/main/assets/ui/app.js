@@ -428,7 +428,7 @@ const PAGE_BOTTOM = 0; // pages run right down to the gesture bar; the bar float
 // the page floats as a rounded card: radius, side margin, top gap
 const pageCard = () => isTablet() ? { r: 22, side: 10, gap: 6 } : { r: 28, side: 0, gap: 0 };
 function applyPageStyle() { const c = pageCard(); if (N.setPageStyle) N.setPageStyle(c.r, c.side, c.gap); }
-let barCollapsed = false;
+let barCollapsed = false, lastImm = null;
 let lastUi = '';
 let lastShown = null;
 let lastSecure = null;
@@ -454,6 +454,8 @@ function syncUi() {
     lastUi = key;
     N.setUi(full, Math.ceil(barH + notifH), tablet ? BAR_TABLET : 0, tablet ? 0 : (smartOn() ? BAR_MINI : PAGE_BOTTOM));
   }
+  const imm = visible && !overlay && !tablet;
+  if (imm !== lastImm && N.setImmersive) { lastImm = imm; N.setImmersive(imm); }
   const shown = visible ? tab.id : -1;
   if (shown !== lastShown) { lastShown = shown; N.showTab(shown); }
   const secure = !!(tab && tab.ghost) || (overlay === 'switcher' && switcherGhost);

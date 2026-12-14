@@ -344,10 +344,12 @@ public class MainActivity extends Activity {
     private void layoutViews() {
         if (pageHost == null || ui == null) return;
         FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) pageHost.getLayoutParams();
-        pl.topMargin = insetTop + px(pageTopDp) + px(cardGapDp);
+        // full-screen browsing: the status bar hides and the page runs from the very top to the very bottom
+        boolean imm = immersive && !uiFull && pageTopDp == 0;
+        pl.topMargin = imm ? 0 : insetTop + px(pageTopDp) + px(cardGapDp);
         pl.leftMargin = insetLeft + px(cardSideDp);
         pl.rightMargin = insetRight + px(cardSideDp);
-        pl.bottomMargin = imeBottom > 0 ? imeBottom : insetBottom + px(pageBottomDp);
+        pl.bottomMargin = imeBottom > 0 ? imeBottom : imm && pageBottomDp == 0 ? 0 : insetBottom + px(pageBottomDp);
         pageHost.setLayoutParams(pl);
         pageHost.invalidateOutline();
 
@@ -357,6 +359,7 @@ public class MainActivity extends Activity {
         ui.setVisibility(!uiFull && pageTopDp == 0 && imeBottom > 0 ? View.GONE : View.VISIBLE);
     }
 
+    private boolean immersive = false;
     private volatile int topTouchDp = 0; // notifications at the top of the screen
     private boolean inUiStrip(float y) {
         if (topTouchDp > 0 && y < px(topTouchDp)) return true;
@@ -748,6 +751,16 @@ public class MainActivity extends Activity {
                 uiHeightDp = uiHeight;
                 pageTopDp = pageTop;
                 pageBottomDp = pageBottom;
+                layoutViews();
+            });
+        }
+        @JavascriptInterface public void setImmersive(boolean on) {
+            main.post(() -> {
+                if (immersive == on) return;
+                immersive = on;
+                WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if (on) c.hide(WindowInsetsCompat.Type.statusBars()); else c.show(WindowInsetsCompat.Type.statusBars());
                 layoutViews();
             });
         }
