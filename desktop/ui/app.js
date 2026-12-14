@@ -450,7 +450,7 @@ function buildTabEl(tab, idx) {
     if (!e.dataTransfer.types.includes('text/bloom-tab')) return;
     e.preventDefault();
     const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
+    const x = document.documentElement.classList.contains('vtabs') ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; // side tabs reorder up/down
     const mid = x > 0.3 && x < 0.7; // middle of a tab = pair up, edges = move
     el.classList.toggle('drag-pair', mid);
     el.classList.toggle('drag-over-left', !mid && x <= 0.3);
@@ -477,14 +477,14 @@ function buildTabEl(tab, idx) {
 
 /* ---------- moving tabs: every tab glides to its new spot (FLIP + spring) ---------- */
 function flipTabs(change) {
-  const before = new Map(tabs.map((t) => [t, t.el && t.el.getBoundingClientRect().left]));
+  const before = new Map(tabs.map((t) => [t, t.el && t.el.getBoundingClientRect()]));
   change();
   const strip = $('#tabs');
   tabs.forEach((t) => t.el && strip.appendChild(t.el));
   tabs.forEach((t) => {
     if (!t.el || before.get(t) == null) return;
-    const dx = before.get(t) - t.el.getBoundingClientRect().left;
-    if (Math.abs(dx) > 1 && MOTION_SCALE) t.el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: dur(520), easing: EASE_SPRING });
+    const b = before.get(t), a = t.el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
+    if ((Math.abs(dx) > 1 || Math.abs(dy) > 1) && MOTION_SCALE) t.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: dur(520), easing: EASE_SPRING });
   });
   paintPairs();
   saveSession();
@@ -865,9 +865,7 @@ function updateChrome() {
   $('#reloadBtn').disabled = ntp;
   $('#reloadBtn').classList.toggle('loading', !!tab.loading); // reload ⇄ stop morph (same element, so the spin can finish)
   $('#reloadBtn').title = tab.loading ? 'Stop' : 'Reload (Ctrl+R)';
-  const lb = $('#loadbar'), wasOn = lb.classList.contains('on');
-  lb.classList.toggle('on', !!tab.loading);
-  if (wasOn && !tab.loading) { lb.classList.add('done'); clearTimeout(lb._t); lb._t = setTimeout(() => lb.classList.remove('done'), 650); }
+  bxWave($('#loadbar'), !!tab.loading);
 
   // omnibox
   const input = $('#urlInput');
@@ -1448,6 +1446,7 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
+  segRow(look, 'Tabs', 'tabsSide', [['top', 'Along the top'], ['side', 'Down the side']], () => themeSwap(applyTabsSide));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
@@ -1727,29 +1726,41 @@ function openMenu() {
     'sep',
     ['settings', 'Settings', 'Ctrl+,', () => openTray('settings')]
   ];
+  // v1.1 menu: two big tiles for new tabs, then calm grouped lists (same design as Android)
   m.innerHTML = '';
-  items.forEach((it) => {
-    if (it === 'sep') { m.insertAdjacentHTML('beforeend', '<div class="m-sep"></div>'); return; }
+  m.classList.add('mx-desk');
+  const tiles = document.createElement('div'); tiles.className = 'mx-tiles';
+  [items[0], items[1]].forEach(([ic, label, kbd, fn], i) => {
+    const b = document.createElement('button'); b.className = 'mx-tile' + (i ? ' ghost' : '');
+    b.innerHTML = `<svg><use href="#i-${ic}"/></svg><span>${esc(i ? 'Ghost tab' : label)}<kbd>${kbd}</kbd></span>`;
+    b.onclick = () => { closeMenu(); fn(); }; tiles.appendChild(b);
+  });
+  m.appendChild(tiles);
+  let group = null;
+  const newGroup = () => { group = document.createElement('div'); group.className = 'mx-list'; m.appendChild(group); };
+  newGroup();
+  items.slice(2).forEach((it, idx) => {
+    if (it === 'sep') { if (group.childElementCount) newGroup(); return; }
     if (it === 'zoom') {
       const z = document.createElement('div');
-      z.className = 'm-zoom';
-      z.innerHTML = `<span class="lbl">Zoom</span><button data-d="-1">−</button><span class="zval">${zoomPct(tab?.zoom || 0)}%</span><button data-d="1">+</button>`;
+      z.className = 'mx-zoom';
+      z.innerHTML = `<svg><use href="#i-search"/></svg><span class="lbl">Zoom</span><div class="mx-zseg"><button data-d="-1" aria-label="Zoom out">−</button><span class="zval">${zoomPct(tab?.zoom || 0)}%</span><button data-d="1" aria-label="Zoom in">+</button></div>`;
       z.querySelectorAll('button').forEach((b) => b.onclick = () => setZoom(Number(b.dataset.d)));
-      m.appendChild(z);
+      group.appendChild(z);
       return;
     }
     const [ic, label, kbd, fn] = it;
     const b = document.createElement('button');
-    b.className = 'm-item';
-    b.innerHTML = `<svg><use href="#i-${ic}"/></svg>${esc(label)}${kbd ? `<kbd>${kbd}</kbd>` : ''}`;
+    b.className = 'mx-row';
+    b.innerHTML = `<svg><use href="#i-${ic}"/></svg><span>${esc(label)}</span>${kbd ? `<kbd>${kbd}</kbd>` : ''}`;
     b.onclick = () => { closeMenu(); fn(); };
-    m.appendChild(b);
+    const hs = HUES[(idx + 2) % HUES.length];
+    b.style.setProperty('--mi-c', tones(hs.h, hs.s).primary);
+    group.appendChild(b);
   });
   [...m.children].forEach((c, i) => {
-    const hs = HUES[i % HUES.length];
-    c.style.setProperty('--mi-c', tones(hs.h, hs.s).primary);
-    if (MOTION_SCALE) c.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.96)' }, { opacity: 1, transform: 'none' }],
-      { duration: dur(380), delay: 20 + i * 14, easing: EASE_SPRING, fill: 'backwards' });
+    if (MOTION_SCALE) c.animate([{ opacity: 0, transform: 'translateY(-8px) scale(.97)' }, { opacity: 1, transform: 'none' }],
+      { duration: dur(380), delay: 20 + i * 30, easing: EASE_SPRING, fill: 'backwards' });
   });
   microTag(m); microPlay(m, 30, 140);
   const r = $('#menuBtn').getBoundingClientRect();
@@ -2311,3 +2322,35 @@ $('#omnibox').appendChild($('#loadbar')); // loading wave lives inside the addre
 window.binkxTester = { get: () => api.ghTester ? api.ghTester(null) : Promise.resolve(false), set: async (on) => { await api.ghTester(on); if (api.ghCheck) api.ghCheck(); } };
 
 setTimeout(() => { if (api.appVersion) api.appVersion().then((v) => BinkxPre.check(v)).catch(() => {}); }, 1200);
+
+/* =========================================================
+   v1.1 — vertical tabs: a sidebar on the left that collapses to just favicons
+   ========================================================= */
+function applyTabsSide() {
+  const side = settings.tabsSide === 'side';
+  const root = document.documentElement;
+  let bar = $('#vside');
+  if (side && !bar) {
+    bar = document.createElement('aside');
+    bar.id = 'vside';
+    bar.innerHTML = `<div class="vs-head"><button id="vsCollapse" class="icon-btn small" title="Collapse tabs (Ctrl+Shift+E)"><svg><use href="#i-back"/></svg></button><span class="vs-count"></span></div>`;
+    $('#app').insertBefore(bar, $('#toolbar'));
+    $('#vsCollapse').onclick = () => toggleSideTabs();
+  }
+  const strip = $('#tabstrip');
+  if (side) { bar.appendChild(strip); }
+  else if (bar) { $('#titlebar').insertBefore(strip, $('#titlebar .drag-space')); bar.remove(); }
+  root.classList.toggle('vtabs', side);
+  root.classList.toggle('vcollapsed', side && !!settings.sideCollapsed);
+  paintSideCount();
+}
+function toggleSideTabs() {
+  if (settings.tabsSide !== 'side') return;
+  settings.sideCollapsed = !settings.sideCollapsed; saveSettings();
+  document.documentElement.classList.toggle('vcollapsed', settings.sideCollapsed);
+  $('#vsCollapse').title = settings.sideCollapsed ? 'Expand tabs (Ctrl+Shift+E)' : 'Collapse tabs (Ctrl+Shift+E)';
+}
+function paintSideCount() { const c = document.querySelector('#vside .vs-count'); if (c) c.textContent = `${tabs.filter((t) => !t.ghost).length} tabs`; }
+addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); toggleSideTabs(); } });
+setInterval(paintSideCount, 1500);
+applyTabsSide();

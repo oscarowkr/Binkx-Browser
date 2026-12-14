@@ -977,3 +977,5 @@ body { font-size: 15.5px; }
 :root:has(#ntp:not([hidden])) #bar:not(.page)::before { background: transparent !important; }
 :root:has(#ntp:not([hidden])) #bar:not(.page) { background: transparent !important; }
 .ntp-bg i:nth-child(3) { bottom: auto; top: calc(100vh - 170px); }
+.pill-progress.bxw { bottom: -2px; left: 22px; right: 22px; }
+.t-progress.bxw { bottom: -10px; }

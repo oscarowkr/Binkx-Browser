@@ -329,3 +329,16 @@
 .pl-out{font-size:13px;color:var(--primary,#1a73e8);font-weight:600;text-decoration:none}
 
 
+
+/* ---- M3 Expressive wavy loading bar ---- */
+.bxw { display: flex !important; align-items: center; gap: 5px; height: 12px !important; overflow: visible !important; pointer-events: none; opacity: 0; transition: opacity .3s; background: none !important; }
+.bxw.on { opacity: 1; }
+.bxw.done { opacity: 0; transition: opacity .35s .3s; }
+.bxw .bxw-on { flex: 0 0 auto; height: 12px; overflow: hidden; border-radius: 6px; width: calc((100% - 10px) * var(--p, 0)); transition: width .8s cubic-bezier(.34,1.25,.64,1); }
+.bxw .bxw-on svg { position: static !important; display: block; height: 12px !important; width: 2400px !important; animation: bxwMove 1.1s linear infinite !important; transform: none; scale: none !important; opacity: 1 !important; }
+.bxw .bxw-on path { fill: none !important; stroke: var(--primary) !important; stroke-width: 4px !important; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+@keyframes bxwMove { to { transform: translateX(-22px); } }
+.bxw .bxw-off { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--primary) 20%, transparent); position: relative; min-width: 0; }
+.bxw .bxw-off::after { content: ""; position: absolute; right: 0; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--primary); }
+.bxw.done .bxw-off { opacity: 0; transition: opacity .2s; }
+.bxw > i { display: none !important; }

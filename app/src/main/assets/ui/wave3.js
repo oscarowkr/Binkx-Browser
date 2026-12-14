@@ -623,3 +623,27 @@ const BinkxPre = (() => {
   }
   return { check };
 })();
+
+/* ---------------- M3 Expressive wavy loading bar (from Shopanana): wavy filled part, flat track, end dot ---------------- */
+const BXW_PATH = (() => { let d = 'M0 6'; const L = 22, A = 2.6; for (let x = 0; x <= 2400; x += L / 2) d += ` Q${x + L / 4} ${((x / (L / 2)) % 2 ? 6 + A * 2 : 6 - A * 2)} ${x + L / 2} 6`; return d; })();
+function bxWaveInit(el) {
+  if (!el || el._bxw) return;
+  el._bxw = 1; el.classList.add('bxw');
+  el.innerHTML = `<div class="bxw-on"><svg viewBox="0 0 2400 12" preserveAspectRatio="none"><path d="${BXW_PATH}"/></svg></div><div class="bxw-off"></div>`;
+}
+// p: 0..1 when the real progress is known; leave it out and the bar eases forward on its own
+function bxWave(el, loading, p) {
+  if (!el) return;
+  bxWaveInit(el);
+  const set = (v) => el.style.setProperty('--p', v);
+  if (loading) {
+    clearTimeout(el._t);
+    if (!el._was) { el._v = 0.06; set(0.06); el.classList.remove('done'); el.classList.add('on'); }
+    el._was = 1;
+    if (p != null) { el._v = Math.max(el._v || 0.06, p); set(el._v); clearInterval(el._sim); el._sim = 0; }
+    else if (!el._sim) el._sim = setInterval(() => { el._v += (0.9 - el._v) * 0.07; set(el._v); }, 250);
+  } else if (el._was) {
+    el._was = 0; clearInterval(el._sim); el._sim = 0; set(1); el.classList.add('done');
+    el._t = setTimeout(() => { el.classList.remove('on', 'done'); set(0); el._v = 0; }, 650);
+  }
+}

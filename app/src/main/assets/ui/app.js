@@ -579,12 +579,7 @@ function renderBar() {
 function renderProgress() {
   const tab = activeTab();
   const on = !!(tab && tab.url && tab.loading);
-  document.querySelectorAll('.pill-progress, .t-progress').forEach((p) => {
-    const was = p.classList.contains('on');
-    p.classList.toggle('on', on);
-    p.style.setProperty('--p', (on ? Math.max(6, tab.progress || 0) : 100) / 100);
-    if (was && !on) { p.classList.add('done'); clearTimeout(p._t); p._t = setTimeout(() => p.classList.remove('done'), 600); }
-  });
+  document.querySelectorAll('.pill-progress, .t-progress').forEach((p) => bxWave(p, on, on ? Math.max(6, tab.progress || 0) / 100 : null));
 }
 function spinReload(btn) {
   if (!btn || !MOTION) return;
