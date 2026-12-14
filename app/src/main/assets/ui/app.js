@@ -1205,22 +1205,24 @@ async function openSheet() {
     ['desktop', 'Desktop site', null, 'desktop'],
     ['settings', 'Settings', () => openPanel('settings')]
   ];
-  const acctRow = account
-    ? `<button class="acct-row" data-acct>${account.picture ? `<img src="${esc(account.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="acct-letter">${esc(account.name[0])}</span>`}<div><b>${esc(account.name)}</b><small>${esc(account.email || '')}</small></div><span class="chip">${shareDevices.length} device${shareDevices.length === 1 ? '' : 's'}</span></button>`
-    : `<button class="acct-row" data-acct><span class="acct-letter"><svg style="width:22px;height:22px"><use href="#i-person"/></svg></span><div><b>Sign in</b><small>Sync with Binkx Link</small></div></button>`;
-  body.innerHTML = acctRow + `<div class="quick">${q.map(([ic, l, dis], i) => `<button data-q="${i}" ${dis ? 'disabled' : ''} class="${ic === 'star' ? 'on' : ''}"><svg><use href="#i-${ic}"/></svg>${esc(l)}</button>`).join('')}</div>
-    <div class="m-list">${items.map(([ic, l, , sw], i) => `<button class="m-item" data-m="${i}"><svg><use href="#i-${ic}"/></svg>${esc(l)}${sw ? `<span class="switch m-end ${settings[sw] ? 'on' : ''}"></span>` : ''}</button>`).join('')}</div>`;
+  // v1.1 menu: a slim icon toolbar, a compact account chip, two big tiles for new tabs, then a calm list
+  const avatar = account ? (account.picture ? `<img src="${esc(account.picture)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc(account.name[0])}</span>`) : `<span><svg><use href="#i-person"/></svg></span>`;
+  const row = (i) => { const [ic, l, , sw] = items[i]; return `<button class="m-item mx-row" data-m="${i}"><svg><use href="#i-${ic}"/></svg><span>${esc(l)}</span>${sw ? `<span class="switch m-end ${settings[sw] ? 'on' : ''}"></span>` : ''}</button>`; };
+  body.innerHTML = `<div class="mx">
+    <div class="mx-bar">${q.map(([ic, l, dis], i) => `<button class="mx-q ${ic === 'star' ? 'on' : ''}" data-q="${i}" ${dis ? 'disabled' : ''} aria-label="${esc(l)}" title="${esc(l)}"><svg><use href="#i-${ic}"/></svg></button>`).join('')}</div>
+    <button class="mx-acct" data-acct><span class="mx-av">${avatar}</span><span class="mx-who"><b>${esc(account ? account.name : 'Sign in')}</b><small>${esc(account ? (account.email || '') : 'Link your phone and computer')}</small></span>${account ? `<span class="mx-chip"><svg><use href="#i-send"/></svg>${shareDevices.length}</span>` : ''}</button>
+    <div class="mx-tiles"><button class="m-item mx-tile" data-m="0"><svg><use href="#i-newtab"/></svg><span>New tab</span></button><button class="m-item mx-tile ghost" data-m="1"><svg><use href="#i-ghost"/></svg><span>Ghost tab</span></button></div>
+    <div class="mx-list">${[2, 3, 4, 5].map(row).join('')}<i class="mx-div"></i>${[6, 7].map(row).join('')}</div>
+  </div>`;
   body.querySelector('[data-acct]').onclick = async () => { await closeSheet(); account ? openPanel('share') : signIn(); };
   body.querySelectorAll('[data-q]').forEach((b, i) => {
-    const qt = tones(HUES[i % HUES.length].h, HUES[i % HUES.length].s);
-    b.style.setProperty('--q-bg', qt.container); b.style.setProperty('--q-fg', qt.onContainer);
     b.onclick = async () => { haptic('tap'); const fn = q[b.dataset.q][3]; await closeSheet(); fn(); };
     if (MOTION) b.animate([{ opacity: 0, transform: 'translateY(14px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur(420), delay: 30 + i * 24, easing: EASE, fill: 'backwards' });
   });
   microTag(body); microPlay(body, 35, 160);
   body.querySelectorAll('.m-item').forEach((b, i) => {
-    const hs = HUES[i % HUES.length];
-    b.style.setProperty('--mi-c', items[i][0] === 'ghost' ? '#8b6fd6' : tones(hs.h, hs.s).primary);
+    const hs = HUES[+b.dataset.m % HUES.length];
+    b.style.setProperty('--mi-c', items[b.dataset.m][0] === 'ghost' ? '#8b6fd6' : tones(hs.h, hs.s).primary);
     b.onclick = async () => {
       const [, , fn, sw] = items[b.dataset.m];
       haptic('tap');
