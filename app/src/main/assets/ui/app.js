@@ -1529,7 +1529,6 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
-  segRow(look, 'Visual style', 'vstyle', [['you', 'Pixel Material You'], ['glass', 'Pixel Sea Glass']], () => themeSwap(applyVisualStyle));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
@@ -1976,7 +1975,3 @@ notify = (o) => BinkxToast.show(o);
 window.binkxTester = { get: async () => !!(N.isTester && N.isTester()), set: async (on) => { if (N.setTester) N.setTester(on); setTimeout(() => checkUpdate(true), 600); } };
 
 setTimeout(() => { try { BinkxPre.check(N.version()); } catch (e) {} }, 1200);
-
-/* Visual style: Pixel Material You (default) or Pixel Sea Glass */
-function applyVisualStyle() { document.documentElement.classList.toggle('seaglass', settings.vstyle === 'glass'); }
-applyVisualStyle();
