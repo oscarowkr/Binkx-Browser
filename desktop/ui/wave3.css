@@ -342,3 +342,9 @@
 .bxw .bxw-off::after { content: ""; position: absolute; right: 0; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--primary); }
 .bxw.done .bxw-off { opacity: 0; transition: opacity .2s; }
 .bxw > i { display: none !important; }
+
+/* v1.1 light/dark switch */
+:root.theme-swapping *, :root.theme-swapping *::before, :root.theme-swapping *::after { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; transform-origin: center; }
+::view-transition-old(root) { z-index: 1; overflow: hidden; } ::view-transition-new(root) { z-index: 2; }
+::view-transition-group(root) { background: #000; }

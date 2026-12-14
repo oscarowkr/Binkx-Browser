@@ -1978,12 +1978,23 @@ api.onThemeChanged(() => { if (settings.mode === 'system') applyMode(); });
 let lastPoint = [innerWidth / 2, 0];
 addEventListener('pointerdown', (e) => { lastPoint = [e.clientX, e.clientY]; }, true);
 function themeSwap(fn) {
+  // v1.1 light/dark switch: the new theme bursts out in a circle from where you tapped while the old one
+  // sinks back and dims behind it, then everything settles with a little spring.
   const on = (typeof MOTION_SCALE !== 'undefined' ? MOTION_SCALE : MOTION) > 0;
-  if (!document.startViewTransition || !on) return fn();
-  const [x, y] = lastPoint, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  if (!on) return fn();
+  const [x, y] = lastPoint, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 24;
+  if (typeof haptic === 'function') try { haptic('soft'); } catch (e) {}
+  const root = document.documentElement;
+  if (!document.startViewTransition) { fn(); return; }
+  root.classList.add('theme-swapping');
   const t = document.startViewTransition(() => fn());
-  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-    { duration: 650, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  t.ready.then(() => {
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
+      { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' });
+    root.animate({ transform: ['scale(1)', 'scale(.94)'], filter: ['brightness(1)', 'brightness(.6) blur(2px)'], borderRadius: ['0px', '36px'] },
+      { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: '::view-transition-old(root)' });
+  }).catch(() => {});
+  t.finished.finally(() => root.classList.remove('theme-swapping'));
 }
 
 /* copy the address in one click (button in the address bar + Ctrl+Shift+C) */

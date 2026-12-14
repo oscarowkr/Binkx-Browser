@@ -11,3 +11,4 @@
 - 〰️ A new wavy loading bar that shows exactly how far along a page is
 - 🌈 The new tab page glow now reaches all the way to the bottom of the screen
 - 🔧 The Binkx logo on the update screen no longer looks stretched
+- 🌗 Switching between light and dark mode now bursts out in a circle from your finger, with a little spring

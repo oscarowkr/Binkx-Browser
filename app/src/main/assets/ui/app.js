@@ -1734,13 +1734,27 @@ function notify({ title, sub = '', icon = 'info', action = '', onAction = null, 
 /* light/dark switch: the new look spreads out in a circle from where you tapped */
 let lastPoint = [innerWidth / 2, 0];
 addEventListener('pointerdown', (e) => { lastPoint = [e.clientX, e.clientY]; }, true);
+// light ⇄ dark: the new look spreads out in a circle from your finger, over the old colours (Pixel-style)
+try { CSS.registerProperty({ name: '--rv', syntax: '<length>', inherits: false, initialValue: '0px' }); } catch (e) {}
 function themeSwap(fn) {
+  // v1.1 light/dark switch: the new theme bursts out in a circle from where you tapped while the old one
+  // sinks back and dims behind it, then everything settles with a little spring.
   const on = (typeof MOTION_SCALE !== 'undefined' ? MOTION_SCALE : MOTION) > 0;
-  if (!document.startViewTransition || !on) return fn();
-  const [x, y] = lastPoint, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  if (!on) return fn();
+  const [x, y] = lastPoint, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 24;
+  if (typeof haptic === 'function') try { haptic('soft'); } catch (e) {}
+  const root = document.documentElement;
+  if (!document.startViewTransition) { fn(); return; }
+  root.classList.add('theme-swapping');
   const t = document.startViewTransition(() => fn());
-  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-    { duration: 650, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  t.ready.then(() => {
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
+      { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' });
+    // on Android the page sits under Binkx, so the old look only dims (no shrink that would show the page behind)
+    root.animate({ filter: ['brightness(1)', 'brightness(.55) blur(2px)'] },
+      { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: '::view-transition-old(root)' });
+  }).catch(() => {});
+  t.finished.finally(() => root.classList.remove('theme-swapping'));
 }
 
 /* subtle haptics: a soft tick when you press anything tappable, a firmer one when a switch flips */
