@@ -454,6 +454,7 @@ async function ghGate() {
 }
 app.on('browser-window-focus', () => { if (Date.now() - ghLastCheck > 30 * 60e3) ghGate(); });
 ipcMain.handle('gh:check', () => ghLatest());
+ipcMain.handle('app:version', () => VERSION);
 // factory reset: wipe every bit of browsing data + Binkx's own storage, then restart into setup
 ipcMain.handle('factory-reset', async () => {
   for (const s of [session.defaultSession, session.fromPartition(PARTITION), session.fromPartition('ghost')]) {

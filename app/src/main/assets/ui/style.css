@@ -910,3 +910,7 @@ body { font-size: 15.5px; }
 .fab:active{border-radius:18px;transform:scale(.95)}
 @media (prefers-reduced-motion:reduce){.card{animation:none!important}}
 .sw-grid.settled .card{animation:none!important}
+
+/* 1.0.4 — on websites the page reaches the bottom edge, so the bar sits lower too */
+:root:not(.tablet) #bar.page { padding-bottom: calc(var(--sb) * .35); transition: padding-bottom .45s var(--spring); }
+:root:not(.tablet) #bar.page .mini { bottom: calc(var(--sb) * .35); }

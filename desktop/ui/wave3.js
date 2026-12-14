@@ -572,3 +572,54 @@ function resetCard(body, run) {
   };
   body.appendChild(c);
 }
+
+/* ---------------- test builds are locked: they need the tester access code ---------------- */
+const BinkxPre = (() => {
+  const SALT = 'binkx-pre-v1', HASH = '0bf1fa6f0dd6e4fbba601c9cdc085aad51eb0144d6874d91c0e1156361300a65', ITER = 300000;
+  async function derive(code) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+    const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(SALT), iterations: ITER, hash: 'SHA-256' }, k, 256);
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function check(version) {
+    try {
+      if (!version || localStorage.getItem('binkx:pre-ok') === '1') return;
+      const r = await fetch('https://api.github.com/repos/oscarowkr/Binkx-Browser/releases/tags/v' + version, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j.prerelease) lock(version);
+    } catch (e) {}
+  }
+  function lock(version) {
+    const el = document.createElement('div');
+    el.className = 'pre-lock';
+    el.innerHTML = `<div class="pl-card"><div class="pl-blob">🧪</div><h2>Test build</h2><p>Binkx ${version} is still being tested. Enter the tester access code to use it.</p>
+      <div class="pl-dots"><i></i><i></i><i></i><i></i></div><div class="pl-err"></div>
+      <div class="pl-pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map((k) => `<button ${k === '' ? 'disabled class="pl-blank"' : ''} data-k="${k}">${k}</button>`).join('')}</div>
+      <small class="pl-out">Not a tester? Download the public version from the Binkx website.</small></div>`;
+    document.body.appendChild(el);
+    if (window.showOverlay) try { window.showOverlay('prelock'); } catch (e) {}
+    el.querySelector('.pl-card').animate([{ transform: 'translateY(40px) scale(.94)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.01)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,0,0,1)' });
+    let code = '', busy = false;
+    const dots = el.querySelectorAll('.pl-dots i'), err = el.querySelector('.pl-err');
+    const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
+    el.querySelector('.pl-pad').onclick = async (e) => {
+      const b = e.target.closest('button[data-k]'); if (!b || busy || b.disabled) return;
+      const k = b.dataset.k; err.textContent = '';
+      if (k === '⌫') code = code.slice(0, -1); else if (code.length < 4) code += k;
+      paint();
+      if (code.length < 4) return;
+      busy = true;
+      const ok = (await derive(code)) === HASH;
+      if (ok) {
+        try { localStorage.setItem('binkx:pre-ok', '1'); } catch (e2) {}
+        el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.04)' }], { duration: 320, fill: 'forwards' }).onfinish = () => { el.remove(); if (window.hideOverlay) try { window.hideOverlay('prelock'); } catch (e3) {} };
+      } else {
+        el.querySelector('.pl-dots').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-12px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: 380 });
+        err.textContent = 'That code isn’t right';
+        code = ''; paint(); busy = false;
+      }
+    };
+  }
+  return { check };
+})();

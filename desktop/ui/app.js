@@ -2309,3 +2309,5 @@ $('#omnibox').appendChild($('#loadbar')); // loading wave lives inside the addre
 })();
 
 window.binkxTester = { get: () => api.ghTester ? api.ghTester(null) : Promise.resolve(false), set: async (on) => { await api.ghTester(on); if (api.ghCheck) api.ghCheck(); } };
+
+setTimeout(() => { if (api.appVersion) api.appVersion().then((v) => BinkxPre.check(v)).catch(() => {}); }, 1200);

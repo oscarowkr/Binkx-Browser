@@ -344,9 +344,9 @@ public class MainActivity extends Activity {
     private void layoutViews() {
         if (pageHost == null || ui == null) return;
         FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) pageHost.getLayoutParams();
-        // full-screen browsing: the status bar hides and the page runs from the very top to the very bottom
+        // full-screen browsing: the page runs right down behind the gesture bar (status bar stays)
         boolean imm = immersive && !uiFull && pageTopDp == 0;
-        pl.topMargin = imm ? 0 : insetTop + px(pageTopDp) + px(cardGapDp);
+        pl.topMargin = insetTop + px(pageTopDp) + px(cardGapDp);
         pl.leftMargin = insetLeft + px(cardSideDp);
         pl.rightMargin = insetRight + px(cardSideDp);
         pl.bottomMargin = imeBottom > 0 ? imeBottom : imm && pageBottomDp == 0 ? 0 : insetBottom + px(pageBottomDp);
@@ -758,9 +758,6 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 if (immersive == on) return;
                 immersive = on;
-                WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-                c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                if (on) c.hide(WindowInsetsCompat.Type.statusBars()); else c.show(WindowInsetsCompat.Type.statusBars());
                 layoutViews();
             });
         }

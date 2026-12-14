@@ -770,6 +770,7 @@ function hideOverlay(name) {
 function closeTopOverlay() {
   if (overlay === 'setup') return;
   if (overlay === 'update') return; // can't back out of a required update
+  if (overlay === 'prelock') return; // test builds stay locked until the code is entered
   if (overlay === 'action') return closeActionCard();
   if (overlay === 'search') closeSearch();
   else if (overlay === 'switcher') closeSwitcher();
@@ -1969,3 +1970,5 @@ BinkxToast.init({ platform: 'android', haptic, onLayout: (px) => { if (N.setTopT
 notify = (o) => BinkxToast.show(o);
 
 window.binkxTester = { get: async () => !!(N.isTester && N.isTester()), set: async (on) => { if (N.setTester) N.setTester(on); setTimeout(() => checkUpdate(true), 600); } };
+
+setTimeout(() => { try { BinkxPre.check(N.version()); } catch (e) {} }, 1200);
