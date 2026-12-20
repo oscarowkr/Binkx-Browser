@@ -1429,6 +1429,7 @@ function renderSettings(body) {
     : `<div class="btn-row"><button class="btn filled" data-a="in">Sign in with Google</button></div>`);
   const ain = ac.querySelector('[data-a=in]'); if (ain) ain.onclick = signIn;
   const aout = ac.querySelector('[data-a=out]'); if (aout) aout.onclick = () => { signOut(); renderTray(); };
+  BinkxProfiles.card(ac);
 
   // Look & feel
   const look = section('Look & feel', 'Rainbow gives every tab its own colour, and Binkx repaints itself to match the tab you’re on.');
@@ -1453,7 +1454,6 @@ function renderSettings(body) {
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
   switchRow(look, 'compact', 'Compact mode', 'Slimmer tabs and toolbar', applyLook);
   switchRow(look, 'showClaude', 'Show AI button', 'Your pinned AI, one click away in the toolbar', applyLook);
-  BinkxProfiles.card(body);
   aiCard(body, settings, () => { saveSettings(); renderAIButton(); toast(`${pinnedAI(settings).name} is your AI`); });
   switchRow(look, 'showHome', 'Show home button', '', applyLook);
   switchRow(look, 'bookmarkBar', 'Show bookmarks bar', '', applyLook);

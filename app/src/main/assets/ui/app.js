@@ -877,6 +877,7 @@ function closeTopOverlay() {
   if (overlay === 'setup') return;
   if (overlay === 'update') return; // can't back out of a required update
   if (overlay === 'prelock') return; // test builds stay locked until the code is entered
+  if (overlay === 'profiles') return; // pick who's browsing first
   if (overlay === 'action') return closeActionCard();
   if (overlay === 'search') closeSearch();
   else if (overlay === 'switcher') closeSwitcher();
@@ -1627,6 +1628,7 @@ function renderSettings(body) {
     : `<p>Sign in to send tabs, text and files between your devices.</p><button class="btn filled" id="setIn">Sign in with Google</button>`);
   const so = acc.querySelector('#setOut'); if (so) so.onclick = signOut;
   const si = acc.querySelector('#setIn'); if (si) si.onclick = signIn;
+  BinkxProfiles.card(acc);
 
   const you = section('You');
   you.insertAdjacentHTML('beforeend', `<input class="set-input" maxlength="24" value="${esc(settings.name)}" placeholder="Your name for the new tab page">`);
@@ -1670,7 +1672,6 @@ function renderSettings(body) {
   switchRow(br, 'adblock', 'Block ads & trackers', 'Basic blocker — catches common ad networks');
 
   switchRow(br, 'adblockStrict', 'Advanced blocking', 'Also hides ad boxes and sponsored bits left on the page', () => {});
-  BinkxProfiles.card(body);
   aiCard(body, settings, () => { saveSettings(); notify({ title: `${pinnedAI(settings).name} is your AI`, sub: 'Find it in the ⋮ menu', icon: 'spark', timeout: 2500 }); });
   const pr = section('Privacy');
   const clr = document.createElement('div');

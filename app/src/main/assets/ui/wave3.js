@@ -680,9 +680,9 @@ const BinkxProfiles = (() => {
           <div class="pf-pw" hidden><input type="password" autocomplete="current-password" placeholder="${t('Password')}"><button class="btn filled pf-go">${t('Open')}</button><div class="pf-err"></div></div>
           ${gate ? '' : `<button class="btn text pf-close">${t('Cancel')}</button>`}</div>`;
         el.querySelectorAll('.pf-btn').forEach((b) => b.onclick = () => choose(l.find((p) => p.id === +b.dataset.id), b));
-        const c = el.querySelector('.pf-close'); if (c) c.onclick = () => { el.remove(); done(null); };
+        const c = el.querySelector('.pf-close'); if (c) c.onclick = () => { el.remove(); try { window.hideOverlay && window.hideOverlay('profiles'); } catch (e) {} done(null); };
       };
-      const finish = (p) => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 260, fill: 'forwards' }).onfinish = () => { el.remove(); if (p.id !== BX_PROFILE) switchTo(p.id); else { try { sessionStorage.setItem('bx-unlocked', String(p.id)); } catch (e) {} done(p); } }; };
+      const finish = (p) => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 260, fill: 'forwards' }).onfinish = () => { el.remove(); try { window.hideOverlay && window.hideOverlay('profiles'); } catch (e) {} if (p.id !== BX_PROFILE) switchTo(p.id); else { try { sessionStorage.setItem('bx-unlocked', String(p.id)); } catch (e) {} done(p); } }; };
       const choose = (p, btn) => {
         el.querySelectorAll('.pf-btn').forEach((x) => x.classList.toggle('sel', x === btn));
         if (!p.pw) return finish(p);
@@ -697,6 +697,7 @@ const BinkxProfiles = (() => {
       };
       draw();
       document.body.appendChild(el);
+      try { window.showOverlay && window.showOverlay('profiles'); } catch (e) {}
       el.querySelector('.pf-card').animate([{ opacity: 0, transform: 'translateY(30px) scale(.95)' }, { opacity: 1, transform: 'translateY(-3px) scale(1.01)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,0,0,1)' });
     });
   }
@@ -707,34 +708,42 @@ const BinkxProfiles = (() => {
     if (l.length < 2 && !cur().pw) return Promise.resolve(cur());
     return picker({ gate: true });
   }
-  // settings card
-  function card(body) {
+  // lives inside Settings → Account & Binkx Link
+  function card(host) {
     const c = document.createElement('div');
-    c.className = 'set-card pf-set';
+    c.className = 'pf-set';
+    let editing = null;
     const draw = () => {
       const l = list();
-      c.innerHTML = `<h3>${t('Profiles')}</h3><p>${t('Up to 3 people can each have their own Binkx: tabs, bookmarks, settings and sign-in. Add a password to keep yours private.')}</p>
-        <div class="pf-list">${l.map((p) => `<div class="pf-item ${p.id === BX_PROFILE ? 'on' : ''}" data-id="${p.id}">${avatar(p, 40)}<div class="pf-meta"><b>${h(p.name)}</b><small>${p.id === BX_PROFILE ? t('Using now') : p.pw ? t('Password on') : t('No password')}</small></div>
-          <div class="pf-acts">${p.id !== BX_PROFILE ? `<button class="btn tonal sm" data-a="use">${t('Switch')}</button>` : ''}<button class="icon-btn sm" data-a="edit" title="${t('Edit')}"><svg><use href="#i-settings"/></svg></button></div></div>`).join('')}</div>
-        ${l.length < 3 ? `<button class="btn tonal pf-add">+ ${t('Add a profile')}</button>` : ''}`;
+      c.innerHTML = `<div class="pf-head"><b>${t('Profiles')}</b><small>${t('Up to 3 people, each with their own Binkx. A password is optional.')}</small></div>
+        <div class="pf-list">${l.map((p) => editing === p.id ? `<div class="pf-item edit" data-id="${p.id}">${avatar(p, 40)}<div class="pf-form">
+            <input class="set-input pf-name" maxlength="20" value="${h(p.name)}" placeholder="${t('Name')}">
+            <input class="set-input pf-pass" type="password" autocomplete="new-password" placeholder="${p.pw ? t('New password (leave blank to keep)') : t('Password (optional)')}">
+            ${p.pw ? `<label class="pf-chk"><input type="checkbox" class="pf-nopw"> ${t('Remove password')}</label>` : ''}
+            <div class="btn-row"><button class="btn filled sm" data-a="save">${t('Save')}</button><button class="btn text sm" data-a="cancel">${t('Cancel')}</button>${p.id !== BX_PROFILE && l.length > 1 ? `<button class="btn text sm pf-del" data-a="del">${t('Delete')}</button>` : ''}</div></div></div>`
+          : `<div class="pf-item ${p.id === BX_PROFILE ? 'on' : ''}" data-id="${p.id}">${avatar(p, 40)}<div class="pf-meta"><b>${h(p.name)}</b><small>${p.id === BX_PROFILE ? t('Using now') : p.pw ? t('Password on') : t('No password')}</small></div>
+            <div class="pf-acts">${p.id !== BX_PROFILE ? `<button class="btn tonal sm" data-a="use">${t('Switch')}</button>` : ''}<button class="btn text sm" data-a="edit">${t('Edit')}</button></div></div>`).join('')}</div>
+        ${l.length < 3 && editing === null ? `<button class="btn tonal pf-add">+ ${t('Add a profile')}</button>` : ''}`;
       c.querySelectorAll('.pf-item').forEach((row) => {
-        const p = l.find((x) => x.id === +row.dataset.id);
-        row.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => b.dataset.a === 'use' ? picker().then(() => {}) : edit(p));
+        const id = +row.dataset.id;
+        row.querySelectorAll('[data-a]').forEach((btn) => btn.onclick = async () => {
+          const a = btn.dataset.a, l2 = list(), q = l2.find((x) => x.id === id);
+          if (a === 'use') { const p = l2.find((x) => x.id === id); if (p.pw) picker(); else switchTo(id); return; }
+          if (a === 'edit') { editing = id; draw(); const n = c.querySelector('.pf-name'); n && n.focus(); return; }
+          if (a === 'cancel') { editing = null; draw(); return; }
+          if (a === 'del') { save(l2.filter((x) => x.id !== id)); Object.keys(localStorage).filter((k) => k.includes(':p' + id + ':')).forEach((k) => localStorage.removeItem(k)); editing = null; draw(); return; }
+          if (a === 'save') {
+            const nm = row.querySelector('.pf-name').value.trim(), pw = row.querySelector('.pf-pass').value, rm = row.querySelector('.pf-nopw');
+            if (nm) q.name = nm;
+            if (rm && rm.checked) q.pw = null; else if (pw) q.pw = await hash(pw, id);
+            save(l2); editing = null; draw();
+          }
+        });
       });
       const add = c.querySelector('.pf-add');
-      if (add) add.onclick = () => { const ids = l.map((p) => p.id); const id = [1, 2, 3].find((n) => !ids.includes(n)); const p = { id, name: t('Profile') + ' ' + id, color: id, pw: null }; save([...l, p]); edit(p, true); };
+      if (add) add.onclick = () => { const l2 = list(); const ids = l2.map((p) => p.id); const id = [1, 2, 3].find((n) => !ids.includes(n)); save([...l2, { id, name: t('Profile') + ' ' + id, color: id, pw: null }]); editing = id; draw(); };
     };
-    const edit = (p, isNew) => {
-      const name = prompt(t('Profile name'), p.name); if (name === null && !isNew) return;
-      const l = list(); const q = l.find((x) => x.id === p.id); if (!q) return;
-      if (name && name.trim()) q.name = name.trim().slice(0, 20);
-      const want = confirm(q.pw ? t('Keep a password on this profile? (Cancel removes it)') : t('Add a password to this profile?'));
-      if (want && !q.pw) { const pw = prompt(t('New password')); if (pw) hash(pw, q.id).then((hv) => { q.pw = hv; save(l); draw(); }); }
-      else if (!want) q.pw = null;
-      if (!isNew && q.id !== BX_PROFILE && !want && confirm(t('Delete this profile and everything in it?'))) { save(l.filter((x) => x.id !== q.id)); Object.keys(localStorage).filter((k) => k.includes(':p' + q.id + ':')).forEach((k) => localStorage.removeItem(k)); draw(); return; }
-      save(l); draw();
-    };
-    draw(); body.appendChild(c);
+    draw(); host.appendChild(c);
   }
   return { list, cur, picker, gate, card, avatar, switchTo };
 })();

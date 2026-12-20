@@ -371,3 +371,11 @@
 .pf-acts { display: flex; gap: 6px; align-items: center; }
 /* ---- No AI ---- */
 :root.no-ai :is(.claude-mini, .claude-btn, #claudeBtn, .mx-row[data-m="2"]) { display: none !important; }
+
+.pf-set { margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--on-surface) 10%, transparent); }
+.pf-head { display: flex; flex-direction: column; margin-bottom: 8px; } .pf-head b { font-size: 15px; } .pf-head small { font-size: 12.5px; color: var(--on-surface-variant); }
+.pf-item.edit { align-items: flex-start; }
+.pf-form { flex: 1; display: flex; flex-direction: column; gap: 8px; } .pf-form .set-input { margin: 0; }
+.pf-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pf-del { color: #b3261e !important; margin-left: auto; }
+.btn.sm { height: 34px; padding: 0 14px; font-size: 13px; }
