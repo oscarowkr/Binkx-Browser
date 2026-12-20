@@ -735,7 +735,7 @@ $('#bar').addEventListener('click', (e) => {
       case 'fwd': if (t) N.goForward(t.id); break;
       case 'reload': if (t && t.url) { if (t.loading) N.stop(t.id); else { spinReload(b); N.reload(t.id); } } break;
       case 'claude': openClaude(); break;
-      case 'translate': BinkxTranslate.open(); break;
+      case 'translate': BinkxTranslate.key(); break;
       case 'tabs': haptic('tick'); openSwitcher(); break;
       case 'menu': openSheet(); break;
     }

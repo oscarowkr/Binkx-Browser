@@ -601,7 +601,7 @@ const BinkxSetup = (() => {
       picks(c, '', (v) => { S().oled = v === 'oled'; S().mode = v === 'oled' ? 'dark' : v; A.save(); A.applyMode(); }); },
     () => { const c = card(t('Pick your AI'), t('One tap on the AI button opens it. You can change it any time.'), `<div class="pick-list ai">${AIS.map((ai) => `<button class="pick ai-pick ${pinnedAI(S()).id === ai.id ? 'sel' : ''}" data-v="${ai.id}">${aiBadgeHtml(ai, 40)}<span><b>${ai.name}${ai.rec ? ` <em>${h(t('Recommended'))}</em>` : ''}</b><small>${h(ai.blurb)}</small></span></button>`).join('')}</div>`, { cls: 'wide', icon: '🤖' });
       picks(c, '', (v) => { S().ai = v; A.save(); syncNoAI(S()); A.onAI && A.onAI(); }); },
-    () => { const pref = S().trLang || (navigator.language || 'en').slice(0, 2);
+    () => { const pref = S().trLang || 'en';
       const c = card(t('Need translation? We gotcha'), t('Tap the round translate key next to the AI key and any page morphs into your language.'), `<div class="pick-swatches bxt-grid">${LANGS.map(([v, l]) => `<button class="pick bxt-lang ${pref === v ? 'sel' : ''}" data-v="${v}">${h(l)}</button>`).join('')}</div>`, { icon: '🌐' });
       picks(c, '', (v) => { S().trLang = v; A.save(); }); },
     () => { const c = card(t('How do you search?'), '', `<div class="pick-list">${Object.entries(A.engines).map(([k, e]) => `<button class="pick ${S().engine === k ? 'sel' : ''}" data-v="${k}">${h(e.name)}</button>`).join('')}</div>`);
@@ -1089,17 +1089,30 @@ if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}retu
       <div class="bxt-grid">${LANGS.map(([c, n]) => `<button class="bxt-lang ${c === (cur || pref) ? 'sel' : ''}" data-l="${c}">${esc(n)}</button>`).join('')}</div>
       ${cur ? `<button class="bxt-orig">${esc(tt('Show original'))}</button>` : ''}</div>`;
     document.body.appendChild(el);
-    if (!window.bloom && nat()) nat().showOverlay('translate');
+    if (!window.bloom && typeof showOverlay === 'function') showOverlay('translate');
     const card = el.querySelector('.bxt-card');
     card.animate([{ transform: 'translateY(40px) scale(.96)', opacity: 0 }, { transform: 'translateY(-4px)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 440, easing: 'cubic-bezier(.2,0,0,1)' });
     el.querySelector('.bxt-scrim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
     const close = () => { card.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-4px)', opacity: 1, offset: .25 }, { transform: 'translateY(40px) scale(.96)', opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      el.querySelector('.bxt-scrim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => { el.remove(); if (!window.bloom && nat()) nat().hideOverlay('translate'); }; };
+      el.querySelector('.bxt-scrim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => { el.remove(); if (!window.bloom && typeof hideOverlay === 'function') hideOverlay('translate'); }; };
     el.querySelector('.bxt-scrim').onclick = close;
     el.querySelectorAll('.bxt-lang').forEach((b) => b.onclick = () => { const l = b.dataset.l; if (typeof settings !== 'undefined') { settings.trLang = l; try { saveSettings(); } catch (e) {} } close(); translate(l); });
     const o = el.querySelector('.bxt-orig'); if (o) o.onclick = () => { close(); original(); };
     return close;
   }
+  // tap: translate straight into your language (English unless you picked another); tap again or hold for languages + original
+  let held = false;
+  function key() {
+    if (held) { held = false; return; }
+    if (activeId != null && state[activeId]) return open();
+    const st = typeof settings !== 'undefined' ? settings : {};
+    translate(st.trLang || 'en');
+  }
+  let holdT = 0;
+  document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('[data-act="translate"], #trBtn'); if (!b) return;
+    clearTimeout(holdT); holdT = setTimeout(() => { held = true; open(); }, 450); }, true);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, () => clearTimeout(holdT), true));
+  setTimeout(() => { held = false; }, 0);
   function closeSheet() { const s = document.querySelector('.bxt-sheet .bxt-scrim'); if (s) { s.click(); return true; } return false; }
-  return { COLLECT, APPLY, open, closeSheet, translate, original, refreshKey, onNavigate: (id) => { delete state[id]; refreshKey(); } };
+  return { COLLECT, APPLY, key, open, closeSheet, translate, original, refreshKey, onNavigate: (id) => { delete state[id]; refreshKey(); } };
 })();

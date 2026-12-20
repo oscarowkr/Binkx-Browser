@@ -1861,7 +1861,7 @@ function renderAIButton() {
   b.title = `Open ${ai.name}`;
 }
 renderAIButton();
-$('#trBtn').onclick = () => BinkxTranslate.open();
+$('#trBtn').onclick = () => BinkxTranslate.key();
 $('#claudeBtn').onclick = () => {
   const ai = pinnedAI(settings);
   const open = tabs.find((t) => t.url && isAIUrl(t.url, ai));

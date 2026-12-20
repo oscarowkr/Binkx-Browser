@@ -448,6 +448,7 @@
 :root.dark .tr-mini, :root.dark .tr-key { background: linear-gradient(135deg, #22315a, #3a2552) !important; color: #c3cdfd !important; }
 .tr-mini.on, .tr-key.on { background: linear-gradient(135deg, #4285f4, #a142f4) !important; color: #fff !important; }
 :root.ghost .tr-mini { display: none; }
+.tools-island .tr-mini, .t-row .tr-mini { width: 40px !important; height: 40px !important; min-width: 40px; aspect-ratio: 1; align-self: center; margin: 0 4px; padding: 0; display: grid; place-items: center; }
 .tr-key { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 0; cursor: pointer; flex: none; }
 .tr-key svg, .tr-mini svg { width: 20px; height: 20px; fill: currentColor; }
 .bxt-sheet { position: fixed; inset: 0; z-index: 2147481000; display: grid; align-items: end; justify-items: center; }
