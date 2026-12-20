@@ -9,10 +9,11 @@ const AIS = [
   { id: 'claude', name: 'Claude', url: 'https://claude.ai/new', bg: '#d97757', fg: '#fff', blurb: 'Thoughtful writing and coding help' },
   { id: 'grok', name: 'Grok', url: 'https://grok.com', bg: '#000', fg: '#fff', blurb: 'Quick, witty answers' },
   { id: 'perplexity', name: 'Perplexity', url: 'https://www.perplexity.ai', bg: '#20808d', fg: '#fff', blurb: 'Answers with sources' },
-  { id: 'muse', name: 'Muse', url: 'https://muse.ai', bg: '#0866ff', fg: '#fff', blurb: 'Meta’s AI helper' }
+  { id: 'muse', name: 'Muse', url: 'https://muse.ai', bg: '#0866ff', fg: '#fff', blurb: 'Meta’s AI helper' },
+  { id: 'none', name: 'No AI', url: '', bg: '#e3e3e8', fg: '#555', blurb: 'Hide the AI button', none: true }
 ];
 const aiHost = (ai) => { try { return new URL(ai.url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-const aiIcon = (ai) => ai.logo || `https://www.google.com/s2/favicons?domain=${aiHost(ai)}&sz=64`;
+const aiIcon = (ai) => ai.none ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="%23666" stroke-width="2"/><path d="M6.5 17.5l11-11" stroke="%23666" stroke-width="2"/></svg>').replace('%2523','%23') : ai.logo || `https://www.google.com/s2/favicons?domain=${aiHost(ai)}&sz=64`;
 function pinnedAI(s) { return AIS.find((a) => a.id === (s && s.ai)) || AIS[0]; }
 const isAIUrl = (u, ai) => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return h === aiHost(ai) || h.endsWith('.' + aiHost(ai)); } catch (e) { return false; } };
 function aiBadgeHtml(ai, size = 28) {
@@ -28,7 +29,7 @@ function aiCard(body, settings, onPick) {
     const b = document.createElement('button');
     b.className = 'ai-opt' + (pinnedAI(settings).id === ai.id ? ' sel' : '');
     b.innerHTML = `${aiBadgeHtml(ai, 36)}<span class="ai-name">${ai.name}</span>${ai.rec ? `<span class="ai-rec">${t('Recommended')}</span>` : ''}`;
-    b.onclick = () => { settings.ai = ai.id; g.querySelectorAll('.ai-opt').forEach((x) => x.classList.toggle('sel', x === b)); onPick && onPick(ai); };
+    b.onclick = () => { settings.ai = ai.id; syncNoAI(settings); g.querySelectorAll('.ai-opt').forEach((x) => x.classList.toggle('sel', x === b)); onPick && onPick(ai); };
     g.appendChild(b);
   });
   body.appendChild(c);
@@ -366,7 +367,7 @@ const BinkxSetup = (() => {
       const c = card(t('Light or dark?'), t('OLED is pure black — perfect for night time.'), `<div class="pick-row">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['oled', 'OLED black']].map(([v, l]) => `<button class="pick mode m-${v} ${cur === v ? 'sel' : ''}" data-v="${v}"><i></i>${h(t(l))}</button>`).join('')}</div>`);
       picks(c, '', (v) => { S().oled = v === 'oled'; S().mode = v === 'oled' ? 'dark' : v; A.save(); A.applyMode(); }); },
     () => { const c = card(t('Pick your AI'), t('One tap on the AI button opens it. You can change it any time.'), `<div class="pick-list ai">${AIS.map((ai) => `<button class="pick ai-pick ${pinnedAI(S()).id === ai.id ? 'sel' : ''}" data-v="${ai.id}">${aiBadgeHtml(ai, 40)}<span><b>${ai.name}${ai.rec ? ` <em>${h(t('Recommended'))}</em>` : ''}</b><small>${h(ai.blurb)}</small></span></button>`).join('')}</div>`, { cls: 'wide', icon: '🤖' });
-      picks(c, '', (v) => { S().ai = v; A.save(); A.onAI && A.onAI(); }); },
+      picks(c, '', (v) => { S().ai = v; A.save(); syncNoAI(S()); A.onAI && A.onAI(); }); },
     () => { const c = card(t('How do you search?'), '', `<div class="pick-list">${Object.entries(A.engines).map(([k, e]) => `<button class="pick ${S().engine === k ? 'sel' : ''}" data-v="${k}">${h(e.name)}</button>`).join('')}</div>`);
       picks(c, '', (v) => { S().engine = v; A.save(); }); },
     () => { const signed = A.account && A.account();
@@ -647,3 +648,94 @@ function bxWave(el, loading, p) {
     el._t = setTimeout(() => { el.classList.remove('on', 'done'); set(0); el._v = 0; }, 650);
   }
 }
+
+/* ---------------- Profiles: up to 3 people on one device, each with their own tabs, settings, sign-in (and password if they like) ---------------- */
+const BX_PROFILE = (() => { try { return Math.min(3, Math.max(1, +localStorage.getItem('bx-profile') || 1)); } catch (e) { return 1; } })();
+const BinkxProfiles = (() => {
+  const COLORS = ['#4285f4', '#ea4335', '#34a853', '#fbbc04', '#a142f4', '#24c1e0'];
+  const list = () => { try { const l = JSON.parse(localStorage.getItem('bx-profiles') || 'null'); if (Array.isArray(l) && l.length) return l; } catch (e) {} return [{ id: 1, name: t('You'), color: 0, pw: null }]; };
+  const save = (l) => { try { localStorage.setItem('bx-profiles', JSON.stringify(l)); } catch (e) {} };
+  const cur = () => list().find((p) => p.id === BX_PROFILE) || list()[0];
+  async function hash(pw, id) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('binkx-profile-' + id), iterations: 120000, hash: 'SHA-256' }, k, 256);
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  const avatar = (p, size = 64) => `<span class="pf-av" style="--pf:${COLORS[p.color % COLORS.length]};width:${size}px;height:${size}px;font-size:${size * .42}px">${h(p.name[0] || '?')}</span>`;
+  function switchTo(id) {
+    if (id === BX_PROFILE) return;
+    try { sessionStorage.setItem('bx-unlocked', String(id)); localStorage.setItem('bx-profile', String(id)); } catch (e) {}
+    try { window.binkxBeforeSwitch && window.binkxBeforeSwitch(); } catch (e) {}
+    location.reload();
+  }
+  // full-screen "Who's browsing?" picker
+  function picker({ gate = false } = {}) {
+    return new Promise((done) => {
+      const el = document.createElement('div');
+      el.className = 'pf-pick';
+      const draw = () => {
+        const l = list();
+        el.innerHTML = `<div class="pf-card"><h2>${t('Who’s browsing?')}</h2><div class="pf-row">${l.map((p) => `<button class="pf-btn" data-id="${p.id}">${avatar(p, 76)}<b>${h(p.name)}</b>${p.pw ? '<small>🔒</small>' : '<small>&nbsp;</small>'}</button>`).join('')}</div>
+          <div class="pf-pw" hidden><input type="password" autocomplete="current-password" placeholder="${t('Password')}"><button class="btn filled pf-go">${t('Open')}</button><div class="pf-err"></div></div>
+          ${gate ? '' : `<button class="btn text pf-close">${t('Cancel')}</button>`}</div>`;
+        el.querySelectorAll('.pf-btn').forEach((b) => b.onclick = () => choose(l.find((p) => p.id === +b.dataset.id), b));
+        const c = el.querySelector('.pf-close'); if (c) c.onclick = () => { el.remove(); done(null); };
+      };
+      const finish = (p) => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 260, fill: 'forwards' }).onfinish = () => { el.remove(); if (p.id !== BX_PROFILE) switchTo(p.id); else { try { sessionStorage.setItem('bx-unlocked', String(p.id)); } catch (e) {} done(p); } }; };
+      const choose = (p, btn) => {
+        el.querySelectorAll('.pf-btn').forEach((x) => x.classList.toggle('sel', x === btn));
+        if (!p.pw) return finish(p);
+        const box = el.querySelector('.pf-pw'); box.hidden = false;
+        const inp = box.querySelector('input'); inp.value = ''; inp.focus();
+        const go = async () => {
+          if ((await hash(inp.value, p.id)) === p.pw) return finish(p);
+          box.querySelector('.pf-err').textContent = t('That password isn’t right');
+          box.animate([{ transform: 'translateX(-10px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], { duration: 300 });
+        };
+        box.querySelector('.pf-go').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+      };
+      draw();
+      document.body.appendChild(el);
+      el.querySelector('.pf-card').animate([{ opacity: 0, transform: 'translateY(30px) scale(.95)' }, { opacity: 1, transform: 'translateY(-3px) scale(1.01)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,0,0,1)' });
+    });
+  }
+  // on launch: ask who's browsing when there's more than one profile, or the profile has a password
+  function gate() {
+    let unlocked = 0; try { unlocked = +sessionStorage.getItem('bx-unlocked'); } catch (e) {}
+    const l = list(); if (unlocked === BX_PROFILE) return Promise.resolve(cur());
+    if (l.length < 2 && !cur().pw) return Promise.resolve(cur());
+    return picker({ gate: true });
+  }
+  // settings card
+  function card(body) {
+    const c = document.createElement('div');
+    c.className = 'set-card pf-set';
+    const draw = () => {
+      const l = list();
+      c.innerHTML = `<h3>${t('Profiles')}</h3><p>${t('Up to 3 people can each have their own Binkx: tabs, bookmarks, settings and sign-in. Add a password to keep yours private.')}</p>
+        <div class="pf-list">${l.map((p) => `<div class="pf-item ${p.id === BX_PROFILE ? 'on' : ''}" data-id="${p.id}">${avatar(p, 40)}<div class="pf-meta"><b>${h(p.name)}</b><small>${p.id === BX_PROFILE ? t('Using now') : p.pw ? t('Password on') : t('No password')}</small></div>
+          <div class="pf-acts">${p.id !== BX_PROFILE ? `<button class="btn tonal sm" data-a="use">${t('Switch')}</button>` : ''}<button class="icon-btn sm" data-a="edit" title="${t('Edit')}"><svg><use href="#i-settings"/></svg></button></div></div>`).join('')}</div>
+        ${l.length < 3 ? `<button class="btn tonal pf-add">+ ${t('Add a profile')}</button>` : ''}`;
+      c.querySelectorAll('.pf-item').forEach((row) => {
+        const p = l.find((x) => x.id === +row.dataset.id);
+        row.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => b.dataset.a === 'use' ? picker().then(() => {}) : edit(p));
+      });
+      const add = c.querySelector('.pf-add');
+      if (add) add.onclick = () => { const ids = l.map((p) => p.id); const id = [1, 2, 3].find((n) => !ids.includes(n)); const p = { id, name: t('Profile') + ' ' + id, color: id, pw: null }; save([...l, p]); edit(p, true); };
+    };
+    const edit = (p, isNew) => {
+      const name = prompt(t('Profile name'), p.name); if (name === null && !isNew) return;
+      const l = list(); const q = l.find((x) => x.id === p.id); if (!q) return;
+      if (name && name.trim()) q.name = name.trim().slice(0, 20);
+      const want = confirm(q.pw ? t('Keep a password on this profile? (Cancel removes it)') : t('Add a password to this profile?'));
+      if (want && !q.pw) { const pw = prompt(t('New password')); if (pw) hash(pw, q.id).then((hv) => { q.pw = hv; save(l); draw(); }); }
+      else if (!want) q.pw = null;
+      if (!isNew && q.id !== BX_PROFILE && !want && confirm(t('Delete this profile and everything in it?'))) { save(l.filter((x) => x.id !== q.id)); Object.keys(localStorage).filter((k) => k.includes(':p' + q.id + ':')).forEach((k) => localStorage.removeItem(k)); draw(); return; }
+      save(l); draw();
+    };
+    draw(); body.appendChild(c);
+  }
+  return { list, cur, picker, gate, card, avatar, switchTo };
+})();
+// "No AI": hides every AI button
+function syncNoAI(s) { document.documentElement.classList.toggle('no-ai', !!s && s.ai === 'none'); }

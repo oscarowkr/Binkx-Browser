@@ -560,6 +560,7 @@ if (!app.requestSingleInstanceLock()) {
     updater.cleanOldUpdates(app.getPath('userData'));
     wireSession(PARTITION);
     wireSession(GHOST);
+    wireSession('persist:bloom-p2'); wireSession('persist:bloom-p3'); // extra Binkx profiles
     createWindow();
     log('Binkx Browse', VERSION, 'started from', APP_DIR);
   });

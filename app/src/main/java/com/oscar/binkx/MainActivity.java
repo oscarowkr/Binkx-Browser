@@ -749,6 +749,7 @@ public class MainActivity extends Activity {
                 ui.performHapticFeedback(c);
             });
         }
+        @JavascriptInterface public void setProfile(int n) { pageProfile = n > 1 ? "binkx-p" + n : null; }
         @JavascriptInterface public void showTab(int id) { main.post(() -> showPage(id)); }
         @JavascriptInterface public void showPair(int a, int b, float ratio, int focus) { main.post(() -> showPair(a, b, ratio, focus)); }
         @JavascriptInterface public void setPairRatio(float r) { main.post(() -> { pairRatio = r; layoutPair(); }); }
@@ -934,6 +935,8 @@ public class MainActivity extends Activity {
             }
             w.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
             w.getSettings().setSaveFormData(false);
+        } else if (pageProfile != null && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            try { ProfileStore.getInstance().getOrCreateProfile(pageProfile); WebViewCompat.setProfile(w, pageProfile); } catch (Exception ignored) { }
         }
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
@@ -1024,6 +1027,7 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ Tab Pairs (tablets): two pages side by side
+    private volatile String pageProfile = null; // Binkx profiles 2 and 3 keep their own cookies & storage
     private int pairA = -1, pairB = -1, pairFocus = -1;
     private float pairRatio = 0.5f;
     private static final int PAIR_GAP_DP = 12;
@@ -1283,11 +1287,12 @@ public class MainActivity extends Activity {
                 if (cookie != null) r.addRequestHeader("Cookie", cookie);
                 if (userAgent != null) r.addRequestHeader("User-Agent", userAgent);
                 r.setTitle(name);
-                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN); // Binkx shows its own live notification
                 r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
                 DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
                 long did = dm.enqueue(r);
                 dlNames.put(did, name);
+                DlNotify.track(MainActivity.this, did, name);
                 send("dl", obj("key", "dm" + did, "name", name, "state", "progressing", "total", contentLength));
             } catch (Exception e) {
                 send("dl", obj("key", "x" + System.currentTimeMillis(), "name", name, "state", "failed"));

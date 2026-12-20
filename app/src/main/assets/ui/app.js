@@ -1,3 +1,4 @@
+try { window.BinkxNative && BinkxNative.setProfile && BinkxNative.setProfile(BX_PROFILE); } catch (e) {} // profile 2/3 get their own cookies
 /* =========================================================
    Binkx for Android — UI logic
    Pages are real Android WebViews (MainActivity.java); this file draws everything around them.
@@ -7,8 +8,9 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('binkx:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('binkx:' + k, JSON.stringify(v)); } catch {} }
+  // each profile keeps its own data (profile 1 keeps the original keys so nothing is lost)
+  get(k, d) { try { const v = localStorage.getItem('binkx:' + (BX_PROFILE > 1 ? 'p' + BX_PROFILE + ':' : '') + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('binkx:' + (BX_PROFILE > 1 ? 'p' + BX_PROFILE + ':' : '') + k, JSON.stringify(v)); } catch {} }
 };
 
 /* ---------------- native bridge (with a stand-in so the UI can be previewed in a normal browser) ---------------- */
@@ -782,8 +784,9 @@ $('#bar').addEventListener('click', (e) => {
     const s = siblings();
     const go = dx < -70 ? 'next' : dx > 70 && s.prev ? 'prev' : null;
     const anim = (el, to, d = 360) => el.animate([{ transform: el.style.transform || 'none' }, { transform: to }], { duration: dur(d), easing: EASE, fill: 'forwards' });
+    pill.classList.add('swiping');
     if (!go) {
-      [[face, 'none'], [peekL, 'translateX(-100%)'], [peekR, 'translateX(100%)']].forEach(([el, to]) => { anim(el, to).onfinish = function () { el.style.transform = ''; this.cancel(); }; });
+      [[face, 'none'], [peekL, 'translateX(-100%)'], [peekR, 'translateX(100%)']].forEach(([el, to]) => { anim(el, to).onfinish = function () { el.style.transform = ''; this.cancel(); pill.classList.remove('swiping'); }; });
       return;
     }
     haptic('tick');
@@ -797,6 +800,7 @@ $('#bar').addEventListener('click', (e) => {
       pageMotion(go === 'next' ? 'right' : 'left');
       face.getAnimations().forEach((a) => a.cancel()); peekL.getAnimations().forEach((a) => a.cancel()); peekR.getAnimations().forEach((a) => a.cancel());
       face.style.transform = peekL.style.transform = peekR.style.transform = '';
+      pill.classList.remove('swiping');
       face.animate([{ transform: `translateX(${go === 'next' ? 24 : -24}px)`, opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: dur(420), easing: EASE });
     };
   };
@@ -1643,6 +1647,7 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
+  segRow(look, 'Mode switch effect', 'themeAnim', [['burst', 'Burst'], ['wipe', 'Sweep'], ['drop', 'Drop'], ['dissolve', 'Melt']], () => themeSwap(() => {}));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
@@ -1665,6 +1670,7 @@ function renderSettings(body) {
   switchRow(br, 'adblock', 'Block ads & trackers', 'Basic blocker — catches common ad networks');
 
   switchRow(br, 'adblockStrict', 'Advanced blocking', 'Also hides ad boxes and sponsored bits left on the page', () => {});
+  BinkxProfiles.card(body);
   aiCard(body, settings, () => { saveSettings(); notify({ title: `${pinnedAI(settings).name} is your AI`, sub: 'Find it in the ⋮ menu', icon: 'spark', timeout: 2500 }); });
   const pr = section('Privacy');
   const clr = document.createElement('div');
@@ -1759,12 +1765,23 @@ function themeSwap(fn) {
   if (!document.startViewTransition) { fn(); return; }
   root.classList.add('theme-swapping');
   const t = document.startViewTransition(() => fn());
+  const fx = settings.themeAnim || 'burst', W = innerWidth, Hh = innerHeight;
+  const NEW = '::view-transition-new(root)', OLD = '::view-transition-old(root)';
   t.ready.then(() => {
-    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
-      { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' });
-    // on Android the page sits under Binkx, so the old look only dims (no shrink that would show the page behind)
-    root.animate({ filter: ['brightness(1)', 'brightness(.55) blur(2px)'] },
-      { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: '::view-transition-old(root)' });
+    // pick your effect in Settings → Look → Mode switch effect
+    if (fx === 'wipe') { // a soft diagonal sweep from the top-left corner
+      root.animate({ clipPath: ['polygon(0 0, 0 0, 0 0)', `polygon(0 0, ${W * 2.2}px 0, 0 ${Hh * 2.2}px)`] }, { duration: 760, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: NEW });
+    } else if (fx === 'drop') { // the new look drops down like a blind and bounces into place
+      root.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'], transform: ['translateY(-24px)', 'translateY(6px)', 'none'] }, { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
+    } else if (fx === 'dissolve') { // the old look melts away into the new one
+      root.animate({ opacity: [0, 1], transform: ['scale(.985)', 'none'] }, { duration: 560, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
+      root.animate({ opacity: [1, 0], filter: ['blur(0px)', 'blur(10px)'] }, { duration: 560, easing: 'linear', pseudoElement: OLD });
+      return;
+    } else { // burst: the new look bursts out in a circle from your finger
+      root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
+        { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
+    }
+    root.animate({ filter: ['brightness(1)', 'brightness(.55) blur(2px)'] }, { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD });
   }).catch(() => {});
   t.finished.finally(() => root.classList.remove('theme-swapping'));
 }
@@ -2104,3 +2121,9 @@ window.binkxTester = { get: async () => !!(N.isTester && N.isTester()), set: asy
 
 setTimeout(() => { try { BinkxPre.check(N.version()); } catch (e) {} }, 1200);
 
+
+/* v1.2: profiles + No AI */
+window.binkxBeforeSwitch = () => { try { saveSession(true); } catch (e) {} tabs.forEach((t) => { try { N.closeTab(t.id); } catch (e) {} }); };
+syncNoAI(settings);
+setTimeout(() => BinkxProfiles.gate(), 300);
+if (!settings.themeAnim) settings.themeAnim = 'burst';

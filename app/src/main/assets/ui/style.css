@@ -1017,3 +1017,7 @@ body { font-size: 15.5px; }
 #zoomer { will-change: transform, clip-path, opacity; backface-visibility: hidden; }
 .sw-grid .card { will-change: transform; }
 .ntp-bg i:nth-child(1){opacity:.34!important}.ntp-bg i:nth-child(2){opacity:.24!important}.ntp-bg i:nth-child(3){opacity:.26!important; top: calc(100vh - 380px) !important;}
+/* v1.2 fix — the next/previous tab names only show while you're swiping the bar (no more "Provider" peeking out) */
+.pill-peek { opacity: 0; transition: opacity .15s; }
+.pill.pressed .pill-peek, .pill.swiping .pill-peek { opacity: .55; }
+.pill { overflow: hidden; }

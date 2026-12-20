@@ -348,3 +348,27 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; transform-origin: center; }
 ::view-transition-old(root) { z-index: 1; overflow: hidden; } ::view-transition-new(root) { z-index: 2; }
 ::view-transition-group(root) { background: #000; }
+
+/* ---- Profiles ---- */
+.pf-pick { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; padding: 24px; background: var(--surface, #fff); }
+.pf-card { text-align: center; width: min(560px, 100%); }
+.pf-card h2 { font-size: 30px; letter-spacing: -.6px; margin: 0 0 26px; }
+.pf-row { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.pf-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border: 0; border-radius: 28px; background: none; color: var(--on-surface); font: inherit; cursor: pointer;
+  transition: background-color .2s, border-radius .4s cubic-bezier(.34,1.4,.64,1), transform .3s cubic-bezier(.34,1.4,.64,1); }
+.pf-btn:hover, .pf-btn.sel { background: var(--surface-container-high); border-radius: 22px; }
+.pf-btn:active { transform: scale(.95); }
+.pf-btn b { font-size: 15px; } .pf-btn small { font-size: 12px; opacity: .7; height: 14px; }
+.pf-av { display: grid; place-items: center; border-radius: 42% 58% 61% 39% / 45% 45% 55% 55%; background: var(--pf); color: #fff; font-weight: 800; flex-shrink: 0; }
+.pf-btn:hover .pf-av, .pf-btn.sel .pf-av { border-radius: 50%; transition: border-radius .5s cubic-bezier(.34,1.4,.64,1); }
+.pf-pw { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+.pf-pw input { height: 48px; width: 220px; padding: 0 18px; border-radius: 24px; border: 0; background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: 16px; outline: none; }
+.pf-err { width: 100%; height: 18px; color: #b3261e; font-size: 13px; font-weight: 600; }
+.pf-close { margin-top: 18px; }
+.pf-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.pf-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 20px; background: var(--surface-container-high); }
+.pf-item.on { background: var(--secondary-container); }
+.pf-meta { flex: 1; display: flex; flex-direction: column; } .pf-meta small { font-size: 12px; color: var(--on-surface-variant); }
+.pf-acts { display: flex; gap: 6px; align-items: center; }
+/* ---- No AI ---- */
+:root.no-ai :is(.claude-mini, .claude-btn, #claudeBtn, .mx-row[data-m="2"]) { display: none !important; }

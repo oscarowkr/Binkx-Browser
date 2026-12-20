@@ -17,8 +17,8 @@ const IS_ELECTRON = !!window.bloom;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('bloom:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('bloom:' + k, JSON.stringify(v)); } catch {} }
+  get(k, d) { try { const v = localStorage.getItem('bloom:' + (BX_PROFILE > 1 ? 'p' + BX_PROFILE + ':' : '') + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('bloom:' + (BX_PROFILE > 1 ? 'p' + BX_PROFILE + ':' : '') + k, JSON.stringify(v)); } catch {} }
 };
 
 /* ---------------- motion: real spring curves ---------------- */
@@ -732,7 +732,7 @@ function loadIn(tab, url) {
   tab.error = null;
   if (!tab.wv) {
     const wv = document.createElement('webview');
-    wv.setAttribute('partition', tab.ghost ? 'ghost' : 'persist:bloom'); // ghost = in-memory only
+    wv.setAttribute('partition', tab.ghost ? 'ghost' : BX_PROFILE > 1 ? 'persist:bloom-p' + BX_PROFILE : 'persist:bloom'); // each profile has its own cookies // ghost = in-memory only
     wv.setAttribute('allowpopups', '');
     wv.src = url;
     wireWebview(tab, wv);
@@ -1447,11 +1447,13 @@ function renderSettings(body) {
   });
   look.appendChild(sw);
   segRow(look, 'Tabs', 'tabsSide', [['top', 'Along the top'], ['side', 'Down the side']], () => themeSwap(applyTabsSide));
+  segRow(look, 'Mode switch effect', 'themeAnim', [['burst', 'Burst'], ['wipe', 'Sweep'], ['drop', 'Drop'], ['dissolve', 'Melt']], () => themeSwap(() => {}));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
   switchRow(look, 'compact', 'Compact mode', 'Slimmer tabs and toolbar', applyLook);
   switchRow(look, 'showClaude', 'Show AI button', 'Your pinned AI, one click away in the toolbar', applyLook);
+  BinkxProfiles.card(body);
   aiCard(body, settings, () => { saveSettings(); renderAIButton(); toast(`${pinnedAI(settings).name} is your AI`); });
   switchRow(look, 'showHome', 'Show home button', '', applyLook);
   switchRow(look, 'bookmarkBar', 'Show bookmarks bar', '', applyLook);
@@ -1988,11 +1990,23 @@ function themeSwap(fn) {
   if (!document.startViewTransition) { fn(); return; }
   root.classList.add('theme-swapping');
   const t = document.startViewTransition(() => fn());
+  const fx = settings.themeAnim || 'burst', W = innerWidth, Hh = innerHeight;
+  const NEW = '::view-transition-new(root)', OLD = '::view-transition-old(root)';
   t.ready.then(() => {
-    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
-      { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' });
-    root.animate({ transform: ['scale(1)', 'scale(.94)'], filter: ['brightness(1)', 'brightness(.6) blur(2px)'], borderRadius: ['0px', '36px'] },
-      { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: '::view-transition-old(root)' });
+    // pick your effect in Settings → Look → Mode switch effect
+    if (fx === 'wipe') { // a soft diagonal sweep from the top-left corner
+      root.animate({ clipPath: ['polygon(0 0, 0 0, 0 0)', `polygon(0 0, ${W * 2.2}px 0, 0 ${Hh * 2.2}px)`] }, { duration: 760, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: NEW });
+    } else if (fx === 'drop') { // the new look drops down like a blind and bounces into place
+      root.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'], transform: ['translateY(-24px)', 'translateY(6px)', 'none'] }, { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
+    } else if (fx === 'dissolve') { // the old look melts away into the new one
+      root.animate({ opacity: [0, 1], transform: ['scale(.985)', 'none'] }, { duration: 560, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
+      root.animate({ opacity: [1, 0], filter: ['blur(0px)', 'blur(10px)'] }, { duration: 560, easing: 'linear', pseudoElement: OLD });
+      return;
+    } else { // burst: the new look bursts out in a circle from your finger
+      root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
+        { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
+    }
+    root.animate({ transform: ['scale(1)', 'scale(.94)'], filter: ['brightness(1)', 'brightness(.6) blur(2px)'], borderRadius: ['0px', '36px'] }, { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD });
   }).catch(() => {});
   t.finished.finally(() => root.classList.remove('theme-swapping'));
 }
@@ -2347,10 +2361,21 @@ function applyTabsSide() {
     bar.innerHTML = `<div class="vs-head"><button id="vsCollapse" class="icon-btn small" title="Collapse tabs (Ctrl+Shift+E)"><svg><use href="#i-back"/></svg></button><span class="vs-count"></span></div>`;
     $('#app').insertBefore(bar, $('#toolbar'));
     $('#vsCollapse').onclick = () => toggleSideTabs();
+    // drag the right edge to resize the sidebar
+    const grip = document.createElement('div'); grip.className = 'vs-grip'; bar.appendChild(grip);
+    grip.addEventListener('pointerdown', (e) => {
+      if (settings.sideCollapsed) return;
+      grip.setPointerCapture(e.pointerId); document.documentElement.classList.add('vs-resizing');
+      const move = (ev) => { settings.sideW = Math.round(Math.min(380, Math.max(170, ev.clientX))); document.documentElement.style.setProperty('--vtw', settings.sideW + 'px'); };
+      const up = () => { grip.removeEventListener('pointermove', move); document.documentElement.classList.remove('vs-resizing'); saveSettings(); };
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, { once: true });
+    });
+    grip.addEventListener('dblclick', () => { settings.sideW = 216; document.documentElement.style.setProperty('--vtw', '216px'); saveSettings(); });
   }
   const strip = $('#tabstrip');
   if (side) { bar.appendChild(strip); }
   else if (bar) { $('#titlebar').insertBefore(strip, $('#titlebar .drag-space')); bar.remove(); }
+  root.style.setProperty('--vtw', (settings.sideW || 216) + 'px');
   root.classList.toggle('vtabs', side);
   root.classList.toggle('vcollapsed', side && !!settings.sideCollapsed);
   paintSideCount();
@@ -2365,3 +2390,9 @@ function paintSideCount() { const c = document.querySelector('#vside .vs-count')
 addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); toggleSideTabs(); } });
 setInterval(paintSideCount, 1500);
 applyTabsSide();
+
+/* v1.2: profiles + No AI */
+window.binkxBeforeSwitch = () => { try { saveSession(true); } catch (e) {} };
+syncNoAI(settings);
+setTimeout(() => BinkxProfiles.gate(), 300);
+if (!settings.themeAnim) settings.themeAnim = 'burst';
