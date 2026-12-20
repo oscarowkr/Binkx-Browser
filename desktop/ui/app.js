@@ -2364,10 +2364,15 @@ function applyTabsSide() {
     // drag the right edge to resize the sidebar
     const grip = document.createElement('div'); grip.className = 'vs-grip'; bar.appendChild(grip);
     grip.addEventListener('pointerdown', (e) => {
-      if (settings.sideCollapsed) return;
-      grip.setPointerCapture(e.pointerId); document.documentElement.classList.add('vs-resizing');
-      const move = (ev) => { settings.sideW = Math.round(Math.min(380, Math.max(170, ev.clientX))); document.documentElement.style.setProperty('--vtw', settings.sideW + 'px'); };
-      const up = () => { grip.removeEventListener('pointermove', move); document.documentElement.classList.remove('vs-resizing'); saveSettings(); };
+      const root = document.documentElement;
+      grip.setPointerCapture(e.pointerId); root.classList.add('vs-resizing');
+      // drag it narrow enough and it snaps to just the site icons; drag back out to open it again
+      const move = (ev) => {
+        const small = ev.clientX < 120;
+        if (small !== !!settings.sideCollapsed) { settings.sideCollapsed = small; root.classList.toggle('vcollapsed', small); }
+        if (!small) { settings.sideW = Math.round(Math.min(380, Math.max(170, ev.clientX))); root.style.setProperty('--vtw', settings.sideW + 'px'); }
+      };
+      const up = () => { grip.removeEventListener('pointermove', move); root.classList.remove('vs-resizing'); saveSettings(); };
       grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, { once: true });
     });
     grip.addEventListener('dblclick', () => { settings.sideW = 216; document.documentElement.style.setProperty('--vtw', '216px'); saveSettings(); });

@@ -1224,3 +1224,11 @@ body.html-fullscreen #stage::after { display: none; }
 .vs-grip::after { content: ""; position: absolute; top: 50%; right: 3px; width: 3px; height: 44px; margin-top: -22px; border-radius: 2px; background: var(--outline-variant, #c4c7c5); opacity: 0; transition: opacity .2s, height .35s cubic-bezier(.34,1.4,.64,1); }
 .vs-grip:hover::after, :root.vs-resizing .vs-grip::after { opacity: 1; height: 72px; margin-top: -36px; background: var(--primary); }
 :root.vcollapsed .vs-grip { display: none; }
+
+/* v1.2 — collapsed side tabs are little round site icons, and the edge can still be dragged back out */
+:root.vcollapsed .vs-grip { display: block; }
+:root.vcollapsed #tabs { align-items: center; }
+:root.vcollapsed .tab { width: 42px !important; flex: 0 0 42px !important; height: 42px !important; border-radius: 50% !important; padding: 0 !important; align-self: center; }
+:root.vcollapsed .tab:hover { border-radius: 14px !important; }
+:root.vcollapsed #newTabBtn { width: 42px !important; height: 42px; border-radius: 50%; align-self: center; margin-right: 0; }
+:root.vcollapsed #vside { padding-left: 6px; padding-right: 6px; }
