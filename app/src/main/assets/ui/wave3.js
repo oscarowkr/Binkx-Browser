@@ -388,96 +388,111 @@ const BinkxIntro = (() => {
   const poly = (f) => `polygon(${Array.from({ length: N }, (_, i) => { const a = i / N * TAU, r = f(a) * 46; return `${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`; }).join(',')})`;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const FINGER = () => `<svg class="bi-finger" viewBox="0 0 60 240"><rect x="4" y="4" width="52" height="236" rx="26" fill="var(--bi-bg)" stroke="#9aa0a6" stroke-width="4"/></svg>`;
+  // line-art hands (grey outlines, filled with the backdrop so overlapping lines hide)
+  const PINCH_HAND = `<svg class="bi-hand-svg" viewBox="0 0 520 300" stroke="#8e9297" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path class="bh-palm" d="M300 60 C350 40 430 40 520 60 L520 250 C440 270 370 268 320 250 C300 238 292 220 296 200 Z"/>
+    <path class="bh-mid" d="M300 128 C276 124 262 140 270 156 C276 168 300 168 318 164"/><path class="bh-ring" d="M306 168 C284 166 274 182 284 196 C292 206 314 204 330 200"/>
+    <g class="bh-index"><path d="M330 66 L118 66 C92 66 80 82 80 98 C80 116 94 128 118 128 L312 128"/><path d="M96 82 C90 90 90 106 96 114" fill="none" stroke-width="4"/></g>
+    <g class="bh-thumb"><path d="M318 244 C280 250 230 252 190 250 C164 250 150 236 152 220 C154 204 168 194 190 194 L300 196"/><path d="M168 208 C162 214 162 228 168 234" fill="none" stroke-width="4"/></g>
+  </svg>`;
+  const POINT_HAND = `<svg class="bi-point-svg" viewBox="0 0 220 420" stroke="#8e9297" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 0 L40 150 C40 190 60 214 92 222 L92 370 C92 396 104 412 122 412 C140 412 152 396 152 370 L152 230 C186 222 206 196 206 160 L206 0 Z"/>
+    <path d="M152 240 C170 236 182 226 184 212 M150 196 C176 196 190 180 190 162 M104 222 C108 236 120 242 134 240" fill="none"/>
+    <path d="M108 392 C104 384 104 372 108 364" fill="none" stroke-width="4"/>
+  </svg>`;
   async function play(host, { wordmark, button = 'Get started', dark = false, onButton }) {
     const el = document.createElement('div');
     el.className = 'bi-stage' + (dark ? ' dark' : '');
     el.innerHTML = `<div class="bi-world"><h1 class="bi-hi">${typeof t === 'function' ? t('Hi there') : 'Hi there'}</h1><i class="bi-shape big"></i><i class="bi-shape small"></i></div>
-      <div class="bi-fingers"></div><div class="bi-logo">${wordmark}</div>
+      <div class="bi-fingers"></div><div class="bi-logo"><div class="wordmark">${wordmark}</div></div>
       <button class="bi-go">${button}</button><button class="bi-skip">${typeof t === 'function' ? t('Skip') : 'Skip'}</button>`;
     host.appendChild(el);
     const world = el.querySelector('.bi-world'), big = el.querySelector('.big'), small = el.querySelector('.small'), fingers = el.querySelector('.bi-fingers');
     const logo = el.querySelector('.bi-logo'), go = el.querySelector('.bi-go');
     const letters = [...logo.querySelectorAll('.wm-letter')], iLetter = letters[1];
+    letters.forEach((l) => { l.style.animation = 'none'; });
     let skipped = false;
     const finish = () => new Promise((res) => {
       go.classList.add('show');
       go.onclick = () => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.04)' }], { duration: 380, fill: 'forwards' }).onfinish = () => { el.remove(); res(); onButton && onButton(); }; };
     });
     el.querySelector('.bi-skip').onclick = () => {
-      skipped = true; el.getAnimations({ subtree: true }).forEach((a) => a.finish && a.cancel());
-      world.style.opacity = '0'; fingers.innerHTML = ''; logo.classList.add('in'); letters.forEach((l) => (l.style.opacity = 1));
+      skipped = true; el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      world.style.opacity = '0'; small.style.opacity = '0'; fingers.innerHTML = ''; logo.classList.add('in'); letters.forEach((l) => { l.style.opacity = 1; l.style.clipPath = 'none'; });
       el.querySelector('.bi-skip').remove();
     };
-    const morph = (node, i, d = 320) => node.animate([{}, { clipPath: poly(SH[i % SH.length]), background: COL[i % COL.length] }], { duration: d, easing: 'cubic-bezier(.34,1.5,.64,1)', fill: 'forwards' });
+    const morph = (node, i, d = 300) => node.animate([{}, { clipPath: poly(SH[i % SH.length]), background: COL[i % COL.length] }], { duration: d, easing: 'cubic-bezier(.34,1.5,.64,1)', fill: 'forwards' });
     big.style.clipPath = poly(SH[0]); big.style.background = COL[0];
     small.style.clipPath = poly(SH[1]); small.style.background = COL[1];
     letters.forEach((l) => (l.style.opacity = 0));
     const run = async () => {
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
-      big.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.34,1.4,.64,1)' });
-      el.querySelector('.bi-hi').animate([{ opacity: 0, transform: 'translate(-50%, 16px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 700, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' });
-      await wait(450);
-      // 1. the little shape bounces on the big one three times; every hit, both change colour and shape
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      el.querySelector('.bi-hi').animate([{ opacity: 0, transform: 'translate(-50%, 14px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 600, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' });
+      big.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+      await wait(300);
+      // 1. three quick bounces; every hit, both change colour and shape
       for (let k = 0; k < 3 && !skipped; k++) {
-        await small.animate([{ transform: 'translate(0,-150px)' }, { transform: 'translate(0,0)' }], { duration: 380, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
+        await small.animate([{ transform: 'translate(0,-120px)' }, { transform: 'translate(0,0)' }], { duration: 250, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
         if (skipped) return;
         morph(small, k + 2); morph(big, k + 1);
-        big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06,.92)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
-        await small.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(0,-150px)' }], { duration: 380, easing: 'cubic-bezier(0,.55,.45,1)', fill: 'forwards' }).finished;
+        big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06,.92)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+        if (k < 2) await small.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(0,-120px)' }], { duration: 250, easing: 'cubic-bezier(0,.55,.45,1)', fill: 'forwards' }).finished;
       }
       if (skipped) return;
-      await small.animate([{ transform: 'translate(0,-150px)' }, { transform: 'translate(0,0)' }], { duration: 360, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
-      // 2. last hit: it flies off and the camera follows it
-      big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1,.86)' }, { transform: 'scale(1)' }], { duration: 360 });
-      const sr = small.getBoundingClientRect(), dx = innerWidth / 2 - (sr.left + sr.width / 2), dy = innerHeight * 0.38 - (sr.top + sr.height / 2);
-      small.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${innerWidth * 0.55}px, ${-innerHeight * 0.55}px) rotate(320deg)` }], { duration: 1100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
-      await world.animate([{ transform: 'none' }, { transform: `translate(${dx - innerWidth * 0.55}px, ${dy + innerHeight * 0.55}px)` }], { duration: 1100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' }).finished;
+      // 2. last hit: it flies off and the camera follows
+      const sr = small.getBoundingClientRect(), dx = innerWidth / 2 - (sr.left + sr.width / 2), dy = innerHeight * 0.36 - (sr.top + sr.height / 2);
+      small.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${innerWidth * 0.5}px, ${-innerHeight * 0.5}px) rotate(300deg)` }], { duration: 760, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+      big.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 200, fill: 'forwards' });
+      el.querySelector('.bi-hi').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      await world.animate([{ transform: 'none' }, { transform: `translate(${dx - innerWidth * 0.5}px, ${dy + innerHeight * 0.5}px)` }], { duration: 760, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' }).finished;
       if (skipped) return;
-      // pin the little shape in place on the screen (so squeezing/spinning never shifts it)
       { const q = small.getBoundingClientRect(); small.getAnimations().forEach((x) => { try { x.commitStyles(); } catch (e) {} x.cancel(); });
         el.appendChild(small); Object.assign(small.style, { left: q.left + 'px', top: q.top + 'px', transform: 'none', margin: 0 }); }
-      // 3. it becomes a spinner…
-      small.animate([{ rotate: '0deg' }, { rotate: '720deg' }], { duration: 1500, easing: 'cubic-bezier(.4,0,.2,1)' });
-      for (let k = 0; k < 4 && !skipped; k++) { morph(small, k + 3, 300); await wait(300); }
+      // 3. it spins like a loader for a beat
+      small.animate([{ rotate: '0deg' }, { rotate: '540deg' }], { duration: 900, easing: 'cubic-bezier(.4,0,.2,1)' });
+      morph(small, 4, 260); await wait(260); morph(small, 5, 260); await wait(260);
       if (skipped) return;
-      // 4. …a hand comes in from the side and pinches it (index on top, thumb underneath) into a red ball
+      // 4. a hand comes in from the side and pinches it down to a little red dot (the size of the i's dot)
       const c0 = small.getBoundingClientRect(), cx = c0.left + c0.width / 2, cy = c0.top + c0.height / 2, R = c0.width / 2;
-      const at = (x, y, rot) => `translate(${x - 30}px, ${y}px) rotate(${rot}deg)`; // the fingertip sits at (x, y)
-      fingers.innerHTML = `<div class="bi-hand"><i class="bi-cap idx"></i><i class="bi-cap thb"></i><i class="bi-cap palm"></i></div>`;
-      const hand = fingers.querySelector('.bi-hand'), idx = hand.querySelector('.idx'), thb = hand.querySelector('.thb');
-      Object.assign(hand.style, { left: cx + 'px', top: cy + 'px' });
-      const open = R + 30;
-      idx.style.transform = `translateY(${-open}px)`; thb.style.transform = `translateY(${open}px)`;
-      await hand.animate([{ transform: `translateX(${innerWidth}px)` }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
+      const ir0 = iLetter.getBoundingClientRect(), dot = Math.max(10, ir0.width * 0.92), target = dot / c0.width;
+      fingers.innerHTML = `<div class="bi-hand">${PINCH_HAND}</div>`;
+      const hand = fingers.querySelector('.bi-hand'), idx = hand.querySelector('.bh-index'), thb = hand.querySelector('.bh-thumb');
+      // in the svg the fingertips' gap is centred at x≈86, y≈160; place that on the shape
+      const S = Math.max(.55, (R * 2 + 80) / 140) * .62;
+      Object.assign(hand.style, { left: cx - 118 * S + 'px', top: cy - 160 * S + 'px', width: 520 * S + 'px', height: 300 * S + 'px' });
+      const gap = (R + 4) / S - 34; // open just around the shape
+      idx.style.transform = `translateY(${-gap + 28}px)`; thb.style.transform = `translateY(${gap - 28}px)`;
+      await hand.animate([{ transform: `translateX(${innerWidth}px)` }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
       if (skipped) return;
-      idx.animate([{ transform: `translateY(${-open}px)` }, { transform: `translateY(${-R * .62 - 23}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      thb.animate([{ transform: `translateY(${open}px)` }, { transform: `translateY(${R * .62 + 23}px)` }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      small.animate([{ scale: '1 1' }, { scale: '1.22 .62', offset: .6 }, { scale: '1 1' }], { duration: 640, easing: 'cubic-bezier(.34,1.4,.64,1)' });
-      small.animate([{}, { clipPath: poly(SH[6]), background: '#ea4335' }], { duration: 360, delay: 160, fill: 'forwards' });
-      await wait(480);
-      idx.animate([{ transform: `translateY(${-R * .62 - 23}px)` }, { transform: `translateY(${-open}px)` }], { duration: 260, fill: 'forwards' });
-      thb.animate([{ transform: `translateY(${R * .62 + 23}px)` }, { transform: `translateY(${open}px)` }], { duration: 260, fill: 'forwards' });
-      await hand.animate([{ transform: 'none' }, { transform: `translateX(${innerWidth}px)` }], { duration: 520, delay: 160, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished;
+      const closed = (dot / 2 + 2) / S - 34;
+      idx.animate([{ transform: `translateY(${-gap + 28}px)` }, { transform: `translateY(${-closed + 28}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      thb.animate([{ transform: `translateY(${gap - 28}px)` }, { transform: `translateY(${closed - 28}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      small.animate([{ scale: '1' }, { scale: `${target * 1.25} ${target * .8}`, offset: .8 }, { scale: `${target}` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      small.animate([{}, { clipPath: poly(SH[6]), background: '#ea4335' }], { duration: 300, delay: 100, fill: 'forwards' });
+      await wait(520);
+      await hand.animate([{ transform: 'none' }, { transform: `translateX(${innerWidth}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished;
       if (skipped) return;
-      // 5. …the logo arrives and an index finger taps the ball from the top
+      // 5. the logo is there waiting (i without its dot) and a finger flicks the dot from above
       logo.classList.add('in');
-      letters.forEach((l, i) => { if (l !== iLetter) l.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: i * 50, fill: 'forwards', easing: 'cubic-bezier(.2,0,0,1)' }); });
-      fingers.innerHTML = `<div class="bi-f">${FINGER()}</div>`;
-      const ft = fingers.querySelector('.bi-f');
-      await ft.animate([{ transform: at(cx, -300, 180) }, { transform: at(cx, cy - R - 2, 180) }], { duration: 560, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
+      iLetter.style.clipPath = 'inset(34% 0 0 0)';
+      letters.forEach((l, i) => l.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 40, fill: 'forwards', easing: 'cubic-bezier(.2,0,0,1)' }));
+      fingers.innerHTML = `<div class="bi-point">${POINT_HAND}</div>`;
+      const pt = fingers.querySelector('.bi-point'), P = 0.55;
+      Object.assign(pt.style, { width: 220 * P + 'px', height: 420 * P + 'px', left: cx - 122 * P + 'px' });
+      const tipY = cy - dot / 2 - 412 * P;
+      await pt.animate([{ transform: `translateY(${-500}px)` }, { transform: `translateY(${tipY}px)` }], { duration: 420, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
       if (skipped) return;
-      ft.animate([{ transform: at(cx, cy - R - 2, 180) }, { transform: at(cx, cy - R + 10, 180) }, { transform: at(cx, -320, 180) }], { duration: 720, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      small.animate([{ scale: '1 1' }, { scale: '1.15 .82' }, { scale: '1 1' }], { duration: 220 });
-      await wait(160);
-      // 6. …it shoots down, bumps into the logo and becomes the "i"
+      pt.animate([{ transform: `translateY(${tipY}px)` }, { transform: `translateY(${tipY + 8}px)` }, { transform: `translateY(${-500}px)` }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      await wait(90);
+      // 6. the dot drops onto the i and becomes its dot
       const s2 = small.getBoundingClientRect(), ir = iLetter.getBoundingClientRect();
-      const tx = ir.left + ir.width / 2 - (s2.left + s2.width / 2), ty = ir.top + ir.height * 0.55 - (s2.top + s2.height / 2), sc = Math.max(.35, ir.width / s2.width * 1.1);
-      await small.animate([{ translate: '0 0', scale: '1' }, { translate: `${tx}px ${ty}px`, scale: `${sc}` }], { duration: 480, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
+      const tx = ir.left + ir.width / 2 - (s2.left + s2.width / 2), ty = ir.top + ir.width * 0.5 - (s2.top + s2.height / 2);
+      await small.animate([{ translate: '0 0' }, { translate: `${tx}px ${ty}px` }], { duration: 380, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
       if (skipped) return;
-      logo.animate([{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-50%,-50%) translateY(10px) scale(1.03,.96)' }, { transform: 'translate(-50%,-50%)' }], { duration: 440, easing: 'cubic-bezier(.34,1.6,.64,1)' });
-      small.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
-      iLetter.animate([{ opacity: 0, transform: 'scaleY(.3)', transformOrigin: '50% 70%' }, { opacity: 1, transform: 'scaleY(1.12)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'forwards' });
-      await wait(420);
+      logo.animate([{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-50%,-50%) translateY(6px) scale(1.02,.97)' }, { transform: 'translate(-50%,-50%)' }], { duration: 380, easing: 'cubic-bezier(.34,1.6,.64,1)' });
+      iLetter.style.clipPath = 'none';
+      small.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+      await wait(200);
     };
     await run().catch(() => {});
     return finish();

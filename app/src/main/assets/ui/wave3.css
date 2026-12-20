@@ -429,3 +429,13 @@
 @property --vt-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
 ::view-transition-new(root) { -webkit-mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 0px), #000 calc(var(--vt-r) - 90px), transparent var(--vt-r));
   mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 0px), #000 calc(var(--vt-r) - 90px), transparent var(--vt-r)); }
+
+/* intro v3 */
+.bi-hand, .bi-point { position: absolute; left: 0; top: 0; will-change: transform; }
+.bi-hand-svg, .bi-point-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bh-index, .bh-thumb { transform-box: view-box; }
+.bi-logo .wordmark { --wm-h: 76px !important; height: 76px; display: flex; align-items: flex-end; margin: 0 !important; }
+.bi-logo .wm-letter { animation: none !important; }
+.bi-go { background: #1a73e8 !important; color: #fff !important; font-size: 16px !important; font-weight: 700 !important; height: 56px !important; padding: 0 34px !important; border-radius: 28px !important; }
+.bi-stage.dark .bi-go { background: #a8c7fa !important; color: #062e6f !important; }
+.bi-hand-svg path, .bi-point-svg path { fill: var(--bi-bg); } .bi-hand-svg path[fill=none], .bi-point-svg path[fill=none] { fill: none; }
