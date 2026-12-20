@@ -772,6 +772,7 @@ function wireWebview(tab, wv) {
     saveSession();
   });
   wv.addEventListener('did-navigate', (e) => {
+    if (typeof BinkxTranslate !== 'undefined') BinkxTranslate.onNavigate(tab.id);
     tab.url = e.url; tab.error = null;
     if (!tab.ghost) addHistory(e.url, tab.title);
     if (isActive()) updateChrome();
@@ -1860,6 +1861,7 @@ function renderAIButton() {
   b.title = `Open ${ai.name}`;
 }
 renderAIButton();
+$('#trBtn').onclick = () => BinkxTranslate.open();
 $('#claudeBtn').onclick = () => {
   const ai = pinnedAI(settings);
   const open = tabs.find((t) => t.url && isAIUrl(t.url, ai));

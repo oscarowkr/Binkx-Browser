@@ -456,6 +456,11 @@ async function ghGate() {
 app.on('browser-window-focus', () => { if (Date.now() - ghLastCheck > 30 * 60e3) ghGate(); });
 ipcMain.handle('gh:check', () => ghLatest());
 ipcMain.handle('app:version', () => VERSION);
+// translation requests go out from here (no CORS); only Google Translate is allowed
+ipcMain.handle('net:post', async (_e, url, body) => {
+  if (!/^https:\/\/translate\.googleapis\.com\//.test(String(url))) return '';
+  try { const r = await net.fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: String(body) }); return r.ok ? await r.text() : ''; } catch (e) { return ''; }
+});
 // factory reset: wipe every bit of browsing data + Binkx's own storage, then restart into setup
 ipcMain.handle('factory-reset', async () => {
   for (const s of [session.defaultSession, session.fromPartition(PARTITION), session.fromPartition('ghost')]) {

@@ -552,7 +552,7 @@ const BinkxSetup = (() => {
   function card(title, sub, inner, opts = {}) {
     el.innerHTML = `<div class="bx-card ${opts.cls || ''}">
       <div class="bx-dots">${steps.map((_, i) => `<i class="${i === step ? 'on' : i < step ? 'done' : ''}"></i>`).join('')}</div>
-      <span class="bx-icon">${opts.icon || ['', '🌍', '🔒', '👋', '🎨', '🌗', '🤖', '🔎', '🔗', '✨', '🎉'][step] || '✨'}</span><h1>${h(title)}</h1>${sub ? `<p class="bx-sub">${h(sub)}</p>` : ''}<div class="bx-body">${inner}</div>
+      <span class="bx-icon">${opts.icon || ['', '🌍', '🔒', '👋', '🎨', '🌗', '🤖', '🌐', '🔎', '🔗', '✨', '🎉'][step] || '✨'}</span><h1>${h(title)}</h1>${sub ? `<p class="bx-sub">${h(sub)}</p>` : ''}<div class="bx-body">${inner}</div>
       <div class="bx-nav">${step > 1 ? `<button class="bx-back">${h(t('Back'))}</button>` : '<span></span>'}
         <button class="bx-next">${h(opts.nextLabel || t('Next'))}</button></div></div>`;
     const c = el.querySelector('.bx-card');
@@ -591,6 +591,9 @@ const BinkxSetup = (() => {
       picks(c, '', (v) => { S().oled = v === 'oled'; S().mode = v === 'oled' ? 'dark' : v; A.save(); A.applyMode(); }); },
     () => { const c = card(t('Pick your AI'), t('One tap on the AI button opens it. You can change it any time.'), `<div class="pick-list ai">${AIS.map((ai) => `<button class="pick ai-pick ${pinnedAI(S()).id === ai.id ? 'sel' : ''}" data-v="${ai.id}">${aiBadgeHtml(ai, 40)}<span><b>${ai.name}${ai.rec ? ` <em>${h(t('Recommended'))}</em>` : ''}</b><small>${h(ai.blurb)}</small></span></button>`).join('')}</div>`, { cls: 'wide', icon: '🤖' });
       picks(c, '', (v) => { S().ai = v; A.save(); syncNoAI(S()); A.onAI && A.onAI(); }); },
+    () => { const pref = S().trLang || (navigator.language || 'en').slice(0, 2);
+      const c = card(t('Need translation? We gotcha'), t('Tap the round translate key next to the AI key and any page morphs into your language.'), `<div class="pick-swatches bxt-grid">${LANGS.map(([v, l]) => `<button class="pick bxt-lang ${pref === v ? 'sel' : ''}" data-v="${v}">${h(l)}</button>`).join('')}</div>`, { icon: '🌐' });
+      picks(c, '', (v) => { S().trLang = v; A.save(); }); },
     () => { const c = card(t('How do you search?'), '', `<div class="pick-list">${Object.entries(A.engines).map(([k, e]) => `<button class="pick ${S().engine === k ? 'sel' : ''}" data-v="${k}">${h(e.name)}</button>`).join('')}</div>`);
       picks(c, '', (v) => { S().engine = v; A.save(); }); },
     () => { const signed = A.account && A.account();
@@ -972,3 +975,121 @@ const BinkxProfiles = (() => {
 })();
 // "No AI": hides every AI button
 function syncNoAI(s) { document.documentElement.classList.toggle('no-ai', !!s && s.ai === 'none'); }
+
+/* ---------------- Translate: round key next to the AI key, Gemini-style wash while the page morphs ---------------- */
+const BinkxTranslate = (() => {
+  const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const tt = (s) => (typeof t === 'function' ? t(s) : s);
+  const API = 'https://translate.googleapis.com/translate_a/';
+  const calls = {}; let seq = 0;
+  // native round trips (Android); Windows uses the webview + main process directly
+  window.bxNativeDone = (d) => { const f = calls[d.cb]; if (f) { delete calls[d.cb]; f(d); } };
+  const nat = () => window.BinkxNative;
+  function evalPage(js) {
+    if (window.bloom) { const tab = typeof activeTab === 'function' && activeTab(); return tab && tab.wv ? tab.wv.executeJavaScript(js, false) : Promise.resolve(null); }
+    return new Promise((res) => { const cb = 'e' + (++seq); calls[cb] = (d) => { try { res(JSON.parse(d.result)); } catch (e) { res(null); } };
+      nat().evalTab(activeId, js, cb); setTimeout(() => calls[cb] && (delete calls[cb], res(null)), 15000); });
+  }
+  function post(url, body) {
+    if (window.bloom) return window.bloom.httpPost(url, body).then((r) => r || '');
+    return new Promise((res) => { const cb = 'h' + (++seq); calls[cb] = (d) => res(d.ok ? d.body : ''); nat().httpPost(url, body, cb); setTimeout(() => calls[cb] && (delete calls[cb], res('')), 20000); });
+  }
+  const TL = (l) => (l === 'zh' ? 'zh-CN' : l);
+  const form = (arr) => arr.map((s) => 'q=' + encodeURIComponent(s)).join('&');
+  async function single(text, tl) {
+    try { const j = JSON.parse(await post(`${API}single?client=gtx&sl=auto&tl=${TL(tl)}&dt=t`, form([text]))); return j[0].map((x) => x[0]).join(''); } catch (e) { return null; }
+  }
+  async function batch(texts, tl) {
+    try {
+      let j = JSON.parse(await post(`${API}t?client=gtx&sl=auto&tl=${TL(tl)}`, form(texts)));
+      if (texts.length === 1) { let x = Array.isArray(j) ? j[0] : j; if (Array.isArray(x)) x = x[0]; return [x]; }
+      const out = j.map((x) => (Array.isArray(x) ? x[0] : x));
+      if (out.length === texts.length && out.every((x) => typeof x === 'string')) return out;
+    } catch (e) {}
+    const out = []; // fallback: one by one, a few at a time
+    for (let i = 0; i < texts.length; i += 6) out.push(...(await Promise.all(texts.slice(i, i + 6).map((s) => single(s, tl)))));
+    return out;
+  }
+  // ---- page side ----
+  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-css'))return;const s=document.createElement('style');s.id='bx-tr-css';s.textContent=\`
+#bx-tr-fx{position:fixed;inset:0;pointer-events:none;z-index:2147483647;overflow:hidden}
+#bx-tr-fx .edge{position:absolute;inset:0;box-shadow:inset 0 0 60px 8px rgba(66,133,244,.55),inset 0 0 120px 24px rgba(161,66,244,.35);animation:bxtrPulse 1.6s ease-in-out infinite;opacity:0;transition:opacity .4s}
+#bx-tr-fx.busy .edge{opacity:1}
+#bx-tr-fx .band{position:absolute;top:-50%;left:-60%;width:60%;height:200%;transform:rotate(18deg) translateX(-120%);filter:blur(38px);opacity:.75;
+background:linear-gradient(90deg,transparent,#4285f4 25%,#a142f4 45%,#ea4335 62%,#fbbc04 78%,transparent)}
+#bx-tr-fx.busy .band{animation:bxtrScan 1.8s cubic-bezier(.4,0,.2,1) infinite;opacity:.35}
+#bx-tr-fx.go .band{animation:bxtrSweep 1.1s cubic-bezier(.3,0,.2,1) forwards;opacity:.8}
+@keyframes bxtrSweep{from{transform:rotate(18deg) translateX(-60%)}to{transform:rotate(18deg) translateX(330%)}}
+@keyframes bxtrScan{from{transform:rotate(18deg) translateX(-60%)}to{transform:rotate(18deg) translateX(330%)}}
+@keyframes bxtrPulse{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(70deg)}}\`;document.documentElement.appendChild(s);
+const d=document.createElement('div');d.id='bx-tr-fx';d.innerHTML='<i class="edge"></i><i class="band"></i>';document.documentElement.appendChild(d);})()`;
+  const COLLECT = PAGE_FX + `;(()=>{const S=/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|TEXTAREA|SVG|KBD|SAMP|SELECT|OPTION|IFRAME|CANVAS|MATH)$/;
+const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(n){const v=n.nodeValue;if(!v||v.trim().length<2||!/\\p{L}/u.test(v))return 2;
+for(let p=n.parentElement;p&&p!==document.body;p=p.parentElement){if(S.test(p.tagName)||p.isContentEditable||p.id==='bx-tr-fx')return 2;}return 1;}});
+const old=window.__bxT;if(old)old.nodes.forEach((n,i)=>{n.nodeValue=old.orig[i]});
+const nodes=[];let n;while((n=w.nextNode())&&nodes.length<1500)nodes.push(n);
+const vh=innerHeight,vis=(n)=>{const r=n.parentElement.getBoundingClientRect();return r.bottom>0&&r.top<vh&&r.width>0?1:0};
+const k=nodes.map((n,i)=>[vis(n),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>nodes[x[1]]);
+window.__bxT={nodes:k,orig:k.map(n=>n.nodeValue)};document.getElementById('bx-tr-fx').className='busy';
+return JSON.stringify(k.map(n=>n.nodeValue.trim()));})()`;
+  const APPLY = (tr, done) => `(()=>{const T=window.__bxT,fx=document.getElementById('bx-tr-fx');if(!T)return 0;const tr=${JSON.stringify(tr)};
+const W=innerWidth,H=innerHeight;let live=0;
+const glyph=(s)=>{const c=s.replace(/\\s/g,'')||'abc';return c[Math.floor(Math.random()*c.length)]};
+const morph=(n,from,to)=>{const t0=performance.now(),D=520;const st=(now)=>{const p=Math.min(1,(now-t0)/D),k=Math.round(p*to.length);
+let s=to.slice(0,k);for(let i=k;i<Math.max(to.length,Math.round(from.length*(1-p)));i++)s+=(to[i]===' '?' ':glyph(to));n.nodeValue=s;if(p<1)requestAnimationFrame(st);else n.nodeValue=to;};requestAnimationFrame(st);};
+tr.forEach((s,i)=>{const n=T.nodes[i];if(!n||typeof s!=='string')return;const o=T.orig[i],fin=o.match(/^\\s*/)[0]+s+o.match(/\\s*$/)[0];
+if(n.nodeValue===fin)return;const el=n.parentElement,r=el&&el.getBoundingClientRect();
+if(r&&r.bottom>0&&r.top<H&&live<220){live++;const d=Math.max(0,Math.min(1,(r.left+r.top*.5)/(W+H*.5)))*800;setTimeout(()=>morph(n,n.nodeValue,fin),d);}else n.nodeValue=fin;});
+if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}return 1;})()`;
+  const RESTORE = `(()=>{const T=window.__bxT;if(!T)return 0;T.nodes.forEach((n,i)=>{n.nodeValue=T.orig[i]});window.__bxT=null;const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();return 1;})()`;
+  const STOP_FX = `(()=>{const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();})()`;
+  // ---- state per tab ----
+  const state = {}; // tabId -> lang
+  async function translate(lang) {
+    const id = activeId; if (id == null) return;
+    state[id] = lang; refreshKey();
+    let raw = await evalPage(COLLECT); let texts = [];
+    try { texts = typeof raw === 'string' ? JSON.parse(raw) : raw || []; } catch (e) {}
+    if (!texts.length) { evalPage(STOP_FX); toast(tt('Nothing to translate here')); delete state[id]; refreshKey(); return; }
+    // first screenful lands in one go with the sweep; the rest follows quietly
+    const chunks = []; let cur = [], len = 0;
+    texts.forEach((s) => { if (cur.length >= 90 || len + s.length > 3500) { chunks.push(cur); cur = []; len = 0; } cur.push(s); len += s.length + 3; });
+    if (cur.length) chunks.push(cur);
+    let at = 0, first = true;
+    for (const c of chunks) {
+      if (state[id] !== lang || activeId !== id) return;
+      const out = await batch(c, lang);
+      const full = Array(at).fill(null).concat(out);
+      await evalPage(APPLY(full, first)); first = false; at += c.length;
+    }
+  }
+  async function original() { const id = activeId; delete state[id]; refreshKey(); await evalPage(RESTORE); }
+  function toast(msg) {
+    const d = document.createElement('div'); d.className = 'bxt-toast'; d.textContent = msg; document.body.appendChild(d);
+    d.animate([{ opacity: 0, transform: 'translate(-50%,10px)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { duration: 260, easing: 'cubic-bezier(.34,1.5,.64,1)' });
+    setTimeout(() => d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => d.remove(), 2200);
+  }
+  function refreshKey() { const on = activeId != null && !!state[activeId]; document.querySelectorAll('[data-act="translate"], #trBtn').forEach((b) => b.classList.toggle('on', on)); }
+  // ---- picker ----
+  function open() {
+    if (document.querySelector('.bxt-sheet')) return;
+    const st = typeof settings !== 'undefined' ? settings : {}, cur = state[activeId], pref = st.trLang || (navigator.language || 'en').slice(0, 2);
+    const el = document.createElement('div'); el.className = 'bxt-sheet';
+    el.innerHTML = `<div class="bxt-scrim"></div><div class="bxt-card"><div class="bxt-head"><span class="bxt-ic"><svg><use href="#i-translate"/></svg></span><b>${esc(tt('Translate this page'))}</b></div>
+      <div class="bxt-grid">${LANGS.map(([c, n]) => `<button class="bxt-lang ${c === (cur || pref) ? 'sel' : ''}" data-l="${c}">${esc(n)}</button>`).join('')}</div>
+      ${cur ? `<button class="bxt-orig">${esc(tt('Show original'))}</button>` : ''}</div>`;
+    document.body.appendChild(el);
+    if (!window.bloom && nat()) nat().showOverlay('translate');
+    const card = el.querySelector('.bxt-card');
+    card.animate([{ transform: 'translateY(40px) scale(.96)', opacity: 0 }, { transform: 'translateY(-4px)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 440, easing: 'cubic-bezier(.2,0,0,1)' });
+    el.querySelector('.bxt-scrim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+    const close = () => { card.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-4px)', opacity: 1, offset: .25 }, { transform: 'translateY(40px) scale(.96)', opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      el.querySelector('.bxt-scrim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => { el.remove(); if (!window.bloom && nat()) nat().hideOverlay('translate'); }; };
+    el.querySelector('.bxt-scrim').onclick = close;
+    el.querySelectorAll('.bxt-lang').forEach((b) => b.onclick = () => { const l = b.dataset.l; if (typeof settings !== 'undefined') { settings.trLang = l; try { saveSettings(); } catch (e) {} } close(); translate(l); });
+    const o = el.querySelector('.bxt-orig'); if (o) o.onclick = () => { close(); original(); };
+    return close;
+  }
+  function closeSheet() { const s = document.querySelector('.bxt-sheet .bxt-scrim'); if (s) { s.click(); return true; } return false; }
+  return { COLLECT, APPLY, open, closeSheet, translate, original, refreshKey, onNavigate: (id) => { delete state[id]; refreshKey(); } };
+})();

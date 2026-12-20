@@ -13,5 +13,6 @@
 - 🌀 A smooth new start-up: Google-style shapes spin while Binkx gets ready, then open up like a window straight into your browser
 - ⭕ Drag the side tabs right down to neat little round site icons
 - 👋 A brand-new welcome: playful Google shapes bounce, morph and get squeezed into the red dot of Binkx
-- 🆕 After every update, see exactly what's new on a friendly new page
+- 🆕 After every update on Android, see exactly what's new on a friendly new page
+- 🌐 Translation built in: tap the round translate key next to the AI button, pick from 8 languages and watch the whole page morph into yours with a colourful sweep
 - 🌗 Switching between light and dark now bursts out from your finger with a soft, dreamy edge

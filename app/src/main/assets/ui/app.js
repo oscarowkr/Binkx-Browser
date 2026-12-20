@@ -349,6 +349,7 @@ window.fromNative = (ev, d) => {
     case 'paneTap': if (tab && tab.id !== activeId) { activeId = tab.id; haptic('soft'); render(); } break;
     case 'loading':
       if (!tab) return;
+      if (d.on && typeof BinkxTranslate !== 'undefined') BinkxTranslate.onNavigate(tab.id);
       tab.loading = d.on;
       if (d.on) { tab.error = null; tab.progress = Math.max(tab.progress, 8); }
       else tab.progress = 100;
@@ -395,6 +396,7 @@ window.fromNative = (ev, d) => {
     case 'dl': onDownload(d); break;
     case 'open': { const target = resolveInput(d.url); if (target) createTab(target); break; }
     case 'back': handleBack(); break;
+    case 'evalDone': case 'httpDone': window.bxNativeDone && bxNativeDone(d); break;
     case 'toast': notify({ title: d.title }); break;
     case 'pause': saveSession(true); pausedAt = Date.now(); break;
     case 'resume': if (Date.now() - lastUpdateCheck > 10 * 60e3 || d.fromUpdateNotification) checkUpdate(true); break;
@@ -411,6 +413,7 @@ window.fromNative = (ev, d) => {
 
 /* ---------------- back button / gesture ---------------- */
 function handleBack() {
+  if (typeof BinkxTranslate !== 'undefined' && BinkxTranslate.closeSheet()) return;
   if (overlay) { closeTopOverlay(); return; }
   const tab = activeTab();
   if (!tab) return N.exitApp();
@@ -732,6 +735,7 @@ $('#bar').addEventListener('click', (e) => {
       case 'fwd': if (t) N.goForward(t.id); break;
       case 'reload': if (t && t.url) { if (t.loading) N.stop(t.id); else { spinReload(b); N.reload(t.id); } } break;
       case 'claude': openClaude(); break;
+      case 'translate': BinkxTranslate.open(); break;
       case 'tabs': haptic('tick'); openSwitcher(); break;
       case 'menu': openSheet(); break;
     }

@@ -441,3 +441,25 @@
  
 
 .bi-point svg { transform: rotate(32deg); transform-origin: 46.4% 98.8%; }
+
+/* ---- translate ---- */
+.tr-mini, .tr-key { border-radius: 50% !important; background: linear-gradient(135deg, #e8f0fe, #f3e8fd) !important; color: #4b5bd6 !important; }
+:root.dark .tr-mini, :root.dark .tr-key { background: linear-gradient(135deg, #22315a, #3a2552) !important; color: #c3cdfd !important; }
+.tr-mini.on, .tr-key.on { background: linear-gradient(135deg, #4285f4, #a142f4) !important; color: #fff !important; }
+:root.ghost .tr-mini { display: none; }
+.tr-key { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 0; cursor: pointer; flex: none; }
+.tr-key svg, .tr-mini svg { width: 20px; height: 20px; fill: currentColor; }
+.bxt-sheet { position: fixed; inset: 0; z-index: 2147481000; display: grid; align-items: end; justify-items: center; }
+.bxt-scrim { position: absolute; inset: 0; background: rgba(10, 12, 20, .32); }
+.bxt-card { position: relative; width: min(440px, calc(100% - 24px)); margin-bottom: calc(14px + var(--sb, 0px)); background: var(--surface, #fff); color: inherit; border-radius: 32px; padding: 20px 18px 18px; box-shadow: 0 18px 48px rgba(0,0,0,.22); }
+:root.dark .bxt-card { background: #23252d; color: #eceef4; }
+.bxt-head { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 0 4px 14px; }
+.bxt-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #4285f4, #a142f4); color: #fff; }
+.bxt-ic svg { width: 20px; height: 20px; fill: currentColor; }
+.bxt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bxt-lang { border: 0; border-radius: 20px; padding: 14px 12px; font: 600 15px var(--font, inherit); background: rgba(66,133,244,.09); color: inherit; cursor: pointer; transition: transform .25s cubic-bezier(.34,1.6,.64,1), border-radius .25s; }
+.bxt-lang:active { transform: scale(.94); border-radius: 14px; }
+.bxt-lang.sel { background: linear-gradient(135deg, #4285f4, #a142f4); color: #fff; }
+.bxt-orig { width: 100%; margin-top: 10px; border: 0; border-radius: 20px; padding: 13px; font: 600 15px var(--font, inherit); background: transparent; color: #4b5bd6; cursor: pointer; }
+:root.dark .bxt-orig { color: #c3cdfd; }
+.bxt-toast { position: fixed; left: 50%; bottom: calc(110px + var(--sb, 0px)); transform: translateX(-50%); z-index: 2147482500; background: #1f2128; color: #fff; padding: 11px 18px; border-radius: 99px; font: 600 14px var(--font, inherit); }

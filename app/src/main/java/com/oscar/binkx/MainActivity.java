@@ -772,6 +772,25 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void load(int id, String url) {
             main.post(() -> { WebView w = tabs.get(id); if (w != null) w.loadUrl(url); });
         }
+        @JavascriptInterface public void evalTab(int id, String js, String cb) {
+            main.post(() -> { WebView w = tabs.get(id);
+                if (w == null) { send("evalDone", obj("cb", cb, "result", "null")); return; }
+                w.evaluateJavascript(js, r -> send("evalDone", obj("cb", cb, "result", r == null ? "null" : r))); });
+        }
+        @JavascriptInterface public void httpPost(String url, String body, String cb) {
+            new Thread(() -> { String out = ""; boolean ok = false;
+                if (url != null && url.startsWith("https://translate.googleapis.com/")) {
+                    try { HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                        c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(8000); c.setReadTimeout(15000);
+                        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+                        try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
+                        ok = c.getResponseCode() < 300;
+                        try (InputStream in = ok ? c.getInputStream() : c.getErrorStream()) { if (in != null) { ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); out = bo.toString("UTF-8"); } }
+                    } catch (Exception e) { ok = false; }
+                }
+                send("httpDone", obj("cb", cb, "ok", ok, "body", out));
+            }).start();
+        }
         @JavascriptInterface public void goBack(int id) { main.post(() -> { WebView w = tabs.get(id); if (w != null && w.canGoBack()) w.goBack(); }); }
         @JavascriptInterface public void goForward(int id) { main.post(() -> { WebView w = tabs.get(id); if (w != null && w.canGoForward()) w.goForward(); }); }
         @JavascriptInterface public void reload(int id) { main.post(() -> { WebView w = tabs.get(id); if (w != null) w.reload(); }); }
