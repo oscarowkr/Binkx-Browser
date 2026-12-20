@@ -388,19 +388,16 @@ const BinkxIntro = (() => {
   const poly = (f) => `polygon(${Array.from({ length: N }, (_, i) => { const a = i / N * TAU, r = f(a) * 46; return `${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`; }).join(',')})`;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const FINGER = () => `<svg class="bi-finger" viewBox="0 0 60 240"><rect x="4" y="4" width="52" height="236" rx="26" fill="var(--bi-bg)" stroke="#9aa0a6" stroke-width="4"/></svg>`;
-  // drawn hands, cel shaded: flat skin + one hard shadow band, nails and creases
-  const SK = { base: '#f3c7a6', shade: '#d99a7a', line: '#6b4434', nail: '#fbe4d6', crease: '#b77a60' };
-  let hid = 0;
-  const part = (d, { dx = -7, dy = -9, fill = SK.base, shade = SK.shade, extra = '' } = {}) => {
-    const id = 'bxh' + (++hid);
-    return `<defs><path id="${id}" d="${d}"/><clipPath id="${id}c"><use href="#${id}"/></clipPath></defs>
-      <use href="#${id}" fill="${shade}"/><g clip-path="url(#${id}c)"><use href="#${id}" fill="${fill}" transform="translate(${dx} ${dy})"/>${extra}</g>
-      <use href="#${id}" fill="none" stroke="${SK.line}" stroke-width="4" stroke-linejoin="round"/>`;
-  };
-  const crease = (d) => `<path d="${d}" fill="none" stroke="${SK.crease}" stroke-width="3" stroke-linecap="round"/>`;
-  const nail = (d) => part(d, { dx: -3, dy: -4, fill: SK.nail, shade: '#e9bfae' });
+  // drawn hands: colourful wavy outlines (filled with the backdrop so overlaps hide), lines gently "boil"
+  const part = (d, { extra = '' } = {}) => `<path d="${d}" fill="var(--bi-bg)" stroke="url(#bxg)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>${extra}`;
+  const crease = (d) => `<path d="${d}" fill="none" stroke="url(#bxg)" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>`;
+  const nail = (d) => `<path d="${d}" fill="none" stroke="url(#bxg)" stroke-width="3.5" stroke-linejoin="round"/>`;
+  const handDefs = (x2, y2) => `<defs><linearGradient id="bxg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${x2}" y2="${y2}">
+      <stop offset="0" stop-color="#4285f4"/><stop offset=".35" stop-color="#a142f4"/><stop offset=".6" stop-color="#ea4335"/><stop offset=".8" stop-color="#fbbc04"/><stop offset="1" stop-color="#34a853"/></linearGradient>
+      <filter id="bxw" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="1"><animate attributeName="seed" values="1;4;7" dur=".36s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence>
+      <feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></defs>`;
   // pinch: hand from the right, index on top, thumb underneath; drawn closed (tips ~6 apart at x≈112, y≈167)
-  const PINCH_HAND = () => `<svg class="bi-hand-svg" viewBox="0 0 520 320" overflow="visible">
+  const PINCH_HAND = () => `<svg class="bi-hand-svg" viewBox="0 0 520 320" overflow="visible">${handDefs(420, 300)}<g filter="url(#bxw)">
     ${part('M300 70 C360 52 450 48 900 58 L900 300 C470 306 390 300 340 286 C300 272 282 240 286 200 C288 150 280 96 300 70 Z')}
     ${part('M318 218 C298 220 276 228 276 244 C276 258 290 264 308 262 C320 260 330 256 338 250 Z', { extra: crease('M292 230 C288 240 290 252 296 258') })}
     ${part('M306 176 C280 176 250 184 246 204 C242 222 258 234 282 232 C298 230 312 226 324 220 Z', { extra: crease('M266 186 C260 198 262 214 270 226') })}
@@ -408,10 +405,10 @@ const BinkxIntro = (() => {
     <g class="bh-index">${part('M332 84 C260 90 180 104 128 116 C104 121 92 136 96 152 C100 164 112 166 128 163 C190 152 260 146 320 142 Z',
       { extra: crease('M206 106 C203 120 205 136 211 150') + crease('M158 113 C155 126 157 142 162 156') })}${nail('M104 128 C112 118 130 113 147 115 C149 124 141 132 125 136 C114 138 106 135 104 128 Z')}</g>
     <g class="bh-thumb">${part('M342 236 C290 214 220 186 150 170 C122 164 104 172 102 188 C100 204 114 212 134 214 C200 222 260 250 318 290 C342 302 362 280 342 236 Z',
-      { extra: crease('M200 186 C195 199 195 213 200 224') })}${nail('M108 192 C110 182 122 177 137 180 C141 188 135 198 122 200 C114 201 108 198 108 192 Z')}</g>
+      { extra: crease('M200 186 C195 199 195 213 200 224') })}${nail('M108 192 C110 182 122 177 137 180 C141 188 135 198 122 200 C114 201 108 198 108 192 Z')}</g></g>
   </svg>`;
   // pointing: fist from above, index straight down, tip at (102, 414)
-  const POINT_HAND = () => `<svg class="bi-point-svg" viewBox="0 0 220 420" overflow="visible">
+  const POINT_HAND = () => `<svg class="bi-point-svg" viewBox="0 0 220 420" overflow="visible">${handDefs(220, 420)}<g filter="url(#bxw)">
     ${part('M30 -600 L190 -600 L192 120 C196 170 186 220 150 236 L70 236 C36 226 22 180 26 130 Z')}
     ${part('M124 116 C154 112 186 118 192 138 C196 156 180 164 152 164 L124 164 Z', { extra: crease('M166 116 C160 130 160 150 166 164') })}
     ${part('M124 162 C152 158 184 164 188 182 C192 200 176 208 150 208 L124 208 Z', { extra: crease('M162 160 C156 174 156 194 162 208') })}
