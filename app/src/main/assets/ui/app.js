@@ -2132,5 +2132,5 @@ if (!settings.themeAnim) settings.themeAnim = 'burst';
 
 /* v1.2 boot: keep Binkx full-screen under the loader, then reveal */
 try { showOverlay('boot'); } catch (e) {}
-window.binkxBootDone = () => { try { hideOverlay('boot'); } catch (e) {} };
+window.binkxBootDone = () => { try { hideOverlay('boot'); } catch (e) {} try { N.bootDone && N.bootDone(); } catch (e) {} };
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => BinkxBoot.done(), 200)));

@@ -209,6 +209,11 @@ public class MainActivity extends Activity {
         });
         pageHost.setClipToOutline(true);
         root.addView(pageHost, new FrameLayout.LayoutParams(MATCH, MATCH));
+        // v1.2: keep websites hidden until Binkx's start-up loader opens up (no flash of the page first)
+        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        root.setBackgroundColor(night ? 0xFF1B1C21 : 0xFFEEF1F8);
+        pageHost.setVisibility(View.INVISIBLE);
+        main.postDelayed(() -> pageHost.setVisibility(View.VISIBLE), 8000); // safety net
 
         // the UI layer always covers the whole screen (resizing a WebView mid-animation is what made it laggy);
         // touches outside the bar fall through to the page underneath
@@ -749,6 +754,7 @@ public class MainActivity extends Activity {
                 ui.performHapticFeedback(c);
             });
         }
+        @JavascriptInterface public void bootDone() { main.post(() -> pageHost.setVisibility(View.VISIBLE)); }
         @JavascriptInterface public void setProfile(int n) { pageProfile = n > 1 ? "binkx-p" + n : null; }
         @JavascriptInterface public void showTab(int id) { main.post(() -> showPage(id)); }
         @JavascriptInterface public void showPair(int a, int b, float ratio, int focus) { main.post(() -> showPair(a, b, ratio, focus)); }

@@ -52,6 +52,16 @@ const BinkxBoot = (() => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       // 3. the circle becomes a window: a see-through hole with the backdrop colour all around it, which grows to fill the screen
       const r = shape.getBoundingClientRect(), d = r.width * 0.88, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const app = document.getElementById('app');
+      if (app && !window.BinkxNative) { // Windows: clip Binkx itself to a growing circle — one cheap layer, buttery on any PC
+        const end = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 20;
+        el.style.zIndex = '0'; app.style.position = 'relative'; app.style.zIndex = '1';
+        shape.style.visibility = 'hidden';
+        const a2 = app.animate([{ clipPath: `circle(${d / 2}px at ${cx}px ${cy}px)`, transform: 'scale(1.04)' }, { clipPath: `circle(${end}px at ${cx}px ${cy}px)`, transform: 'none' }],
+          { duration: 720, easing: 'cubic-bezier(.55,0,.15,1)' });
+        a2.onfinish = () => { el.remove(); app.style.zIndex = ''; app.style.position = ''; document.documentElement.classList.remove('booting'); };
+        return;
+      }
       const win = document.createElement('i');
       win.className = 'bs-win';
       Object.assign(win.style, { left: cx - d / 2 + 'px', top: cy - d / 2 + 'px', width: d + 'px', height: d + 'px', boxShadow: `0 0 0 ${Math.hypot(innerWidth, innerHeight) * 2}px ${el.style.background}` });

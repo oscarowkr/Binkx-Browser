@@ -1962,7 +1962,7 @@ document.addEventListener('keydown', (e) => {
    ========================================================= */
 let saveTimer;
 function saveSession(now) {
-  const write = () => { const keep = tabs.filter((t) => !t.ghost); store.set('session', { urls: keep.map((t) => t.url), active: Math.max(0, keep.indexOf(activeTab())) }); };
+  const write = () => { const keep = tabs.filter((t) => !t.ghost); store.set('session', { urls: keep.map((t) => t.url), favs: keep.map((t) => t.favicon || null), active: Math.max(0, keep.indexOf(activeTab())) }); };
   clearTimeout(saveTimer);
   if (now) write(); else saveTimer = setTimeout(write, 400);
 }
@@ -2289,7 +2289,12 @@ function showOnboarding() {
   try {
     const sess = store.get('session', null);
     if (settings.startup === 'continue' && !settings.clearOnExit && sess && Array.isArray(sess.urls) && sess.urls.length) {
-      sess.urls.forEach((u) => createTab(u, { background: true }));
+      sess.urls.forEach((u, i) => {
+        const t = createTab(u, { background: true });
+        // site icons come back straight away on restart (they used to vanish until each tab was opened)
+        const fav = (sess.favs && sess.favs[i]) || (u && /^https?:/.test(u) ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(u).hostname)}&sz=64` : null);
+        if (t && fav && !t.favicon) { t.favicon = fav; try { paintTab(t); } catch (e) {} }
+      });
       activate(tabs[Math.max(0, Math.min(sess.active, tabs.length - 1))].id);
     } else if (settings.startup === 'page' && settings.startupUrl) {
       createTab(resolveInput(settings.startupUrl));
