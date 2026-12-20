@@ -991,7 +991,7 @@ const BinkxTranslate = (() => {
   const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const tt = (s) => (typeof t === 'function' ? t(s) : s);
   const API = 'https://translate.googleapis.com/translate_a/';
-  const calls = {}; let seq = 0;
+  const calls = {}; let seq = 0, lastErr = '';
   // native round trips (Android); Windows uses the webview + main process directly
   window.bxNativeDone = (d) => { const f = calls[d.cb]; if (f) { delete calls[d.cb]; f(d); } };
   const nat = () => window.BinkxNative;
@@ -1002,7 +1002,7 @@ const BinkxTranslate = (() => {
   }
   function post(url, body) {
     if (window.bloom) return window.bloom.httpPost(url, body).then((r) => r || '');
-    return new Promise((res) => { const cb = 'h' + (++seq); calls[cb] = (d) => res(d.ok ? d.body : ''); nat().httpPost(url, body, cb); setTimeout(() => calls[cb] && (delete calls[cb], res('')), 20000); });
+    return new Promise((res) => { const cb = 'h' + (++seq); calls[cb] = (d) => { if (!d.ok) lastErr = 'net ' + (d.code || d.body || '?'); res(d.ok ? d.body : ''); }; nat().httpPost(url, body, cb); setTimeout(() => calls[cb] && (delete calls[cb], res('')), 20000); });
   }
   const TL = (l) => (l === 'zh' ? 'zh-CN' : l);
   const form = (arr) => arr.map((s) => 'q=' + encodeURIComponent(s)).join('&');
@@ -1060,6 +1060,7 @@ if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}retu
     state[id] = lang; refreshKey();
     let raw = await evalPage(COLLECT); let texts = [];
     try { texts = typeof raw === 'string' ? JSON.parse(raw) : raw || []; } catch (e) {}
+    if (raw == null) { toast(tt('Couldn’t reach this page') + ' (eval)'); delete state[id]; refreshKey(); return; }
     if (!texts.length) { evalPage(STOP_FX); toast(tt('Nothing to translate here')); delete state[id]; refreshKey(); return; }
     // first screenful lands in one go with the sweep; the rest follows quietly
     const chunks = []; let cur = [], len = 0;
@@ -1068,7 +1069,8 @@ if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}retu
     let at = 0, first = true;
     for (const c of chunks) {
       if (state[id] !== lang || activeId !== id) return;
-      const out = await batch(c, lang);
+      lastErr = ''; const out = await batch(c, lang);
+      if (first && !out.some((x) => typeof x === 'string')) { evalPage(STOP_FX); toast(tt('Translation failed') + (lastErr ? ' (' + lastErr + ')' : '')); delete state[id]; refreshKey(); return; }
       const full = Array(at).fill(null).concat(out);
       await evalPage(APPLY(full, first)); first = false; at += c.length;
     }

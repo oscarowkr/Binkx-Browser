@@ -778,17 +778,19 @@ public class MainActivity extends Activity {
                 w.evaluateJavascript(js, r -> send("evalDone", obj("cb", cb, "result", r == null ? "null" : r))); });
         }
         @JavascriptInterface public void httpPost(String url, String body, String cb) {
-            new Thread(() -> { String out = ""; boolean ok = false;
+            final String ua = android.webkit.WebSettings.getDefaultUserAgent(MainActivity.this);
+            new Thread(() -> { String out = ""; boolean ok = false; int code = 0;
                 if (url != null && url.startsWith("https://translate.googleapis.com/")) {
                     try { HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                         c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(8000); c.setReadTimeout(15000);
                         c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+                        c.setRequestProperty("User-Agent", ua);
                         try (OutputStream os = c.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
-                        ok = c.getResponseCode() < 300;
+                        code = c.getResponseCode(); ok = code < 300;
                         try (InputStream in = ok ? c.getInputStream() : c.getErrorStream()) { if (in != null) { ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); out = bo.toString("UTF-8"); } }
-                    } catch (Exception e) { ok = false; }
+                    } catch (Exception e) { ok = false; out = String.valueOf(e.getClass().getSimpleName()); }
                 }
-                send("httpDone", obj("cb", cb, "ok", ok, "body", out));
+                send("httpDone", obj("cb", cb, "ok", ok, "code", code, "body", out));
             }).start();
         }
         @JavascriptInterface public void goBack(int id) { main.post(() -> { WebView w = tabs.get(id); if (w != null && w.canGoBack()) w.goBack(); }); }
