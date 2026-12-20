@@ -512,8 +512,10 @@ function onBottomProbe(tab, hit) {
   bar.addEventListener('click', (e) => { if (bar.dataset.held) { e.stopPropagation(); e.preventDefault(); } }, true);
   bar.addEventListener('contextmenu', (e) => e.preventDefault());
 })();
-function collapseBar() { if (!barCollapsed && !isTablet()) { barCollapsed = true; haptic('soft'); syncUi(); } }
-function expandBar() { if (barCollapsed) { barCollapsed = false; haptic('soft'); syncUi(); } }
+// no buzz when the smart bar tucks itself away for a site's own buttons — only when you do it
+const barBuzz = () => { if (!smartOn()) haptic('soft'); };
+function collapseBar() { if (!barCollapsed && !isTablet()) { barCollapsed = true; barBuzz(); syncUi(); } }
+function expandBar() { if (barCollapsed) { barCollapsed = false; barBuzz(); syncUi(); } }
 window.addEventListener('resize', () => {
   const was = document.documentElement.classList.contains('tablet');
   if (was !== isTablet()) { lastUi = ''; render(); applyPageStyle(); } // folded / unfolded / rotated
@@ -1086,6 +1088,10 @@ function pageRect() {
   const bottom = window.innerHeight - (isTablet() ? sb : sb + PAGE_BOTTOM);
   return { left: c.side, top, width: window.innerWidth - c.side * 2, height: Math.max(100, bottom - top) };
 }
+// cheaper phones: fewer moving parts in the tabs page so opening/closing stays smooth
+const LOW_END = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+const decoded = new Set();
+async function decodeThumb(src) { if (!src || decoded.has(src)) return; try { const i = new Image(); i.src = src; await i.decode(); decoded.add(src); } catch (e) {} }
 function setZoomer(tab) {
   const z = $('#zoomer');
   if (tab && tab.url && tab.thumb) { z.style.backgroundImage = `url(${tab.thumb})`; z.innerHTML = ''; }
@@ -1125,7 +1131,9 @@ async function openSwitcher() {
   // and the page you were on shrinks straight into its own preview (only when we have a real picture of it).
   sw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur(180), easing: 'linear' });
   $('.sw-head').animate([{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: dur(360), easing: EASE, fill: 'backwards' });
+  if (tab && tab.thumb) await decodeThumb(tab.thumb);
   [...grid.children].forEach((c, i) => {
+    if (LOW_END && i > 3) return;
     if (c === card && tab && tab.url && tab.thumb) return;
     c.animate([{ transform: 'translateY(18px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: dur(380), delay: dur(Math.min(i, 7) * 22), easing: EASE, fill: 'backwards' });
   });
@@ -1152,6 +1160,7 @@ async function closeSwitcher(target = activeTab()) {
     sw.hidden = true; sw.getAnimations().forEach((x) => x.cancel());
     return;
   }
+  await decodeThumb(target.thumb);
   const body = card.querySelector('.card-body');
   const from = body.getBoundingClientRect();
   body.style.visibility = 'hidden';
@@ -1343,7 +1352,10 @@ async function closeSheet() {
   await springOut($('#sheet'), { transform: 'scale(1.02)' }, { transform: 'scale(.55)', opacity: 0 }, 280);
   hideOverlay('sheet');
 }
-$('#scrim').onclick = () => closeSheet();
+// taps that start at the very edge are the system back gesture, not a tap on the dimmed background
+let scrimDownX = -1;
+$('#scrim').addEventListener('pointerdown', (e) => { scrimDownX = e.clientX; }, true);
+$('#scrim').onclick = (e) => { const edge = 28; if (scrimDownX < edge || scrimDownX > innerWidth - edge) return; closeSheet(); };
 // drag the sheet down to dismiss
 (() => {
   if (!window.__sheetDrag) return; // the menu is a popover now: tap outside to close

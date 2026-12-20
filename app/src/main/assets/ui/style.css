@@ -1003,3 +1003,17 @@ body { font-size: 15.5px; }
 .theme-reveal { position: fixed; inset: 0; z-index: 99998; pointer-events: none;
   -webkit-mask: radial-gradient(circle at var(--x) var(--y), transparent var(--rv), rgba(0,0,0,.55) calc(var(--rv) + 14px), #000 calc(var(--rv) + 40px));
   mask: radial-gradient(circle at var(--x) var(--y), transparent var(--rv), rgba(0,0,0,.55) calc(var(--rv) + 14px), #000 calc(var(--rv) + 40px)); }
+
+/* v1.2 — smart bar: the slim bar sits centred in the space kept for it, never touching the page's edge */
+:root:not(.tablet) #bar.page.smart .mini { bottom: calc(var(--sb) + 8px); }
+:root:not(.tablet) #bar.page.smart.collapsed { padding-bottom: var(--sb); }
+
+/* v1.2 — smoother app start (esp. ColorOS/cheaper phones): the new tab page glow uses soft gradients instead of heavy live blur */
+.ntp-bg i { filter: none !important; will-change: transform; }
+.ntp-bg i:nth-child(1) { background: radial-gradient(closest-side, #4285f4, transparent) !important; width: 620px !important; height: 620px !important; left: -260px !important; top: -270px !important; }
+.ntp-bg i:nth-child(2) { background: radial-gradient(closest-side, #ea4335, transparent) !important; width: 540px !important; height: 540px !important; right: -250px !important; }
+.ntp-bg i:nth-child(3) { background: radial-gradient(closest-side, #34a853, transparent) !important; width: 600px !important; height: 600px !important; }
+.ntp-bg i:nth-child(n+4) { background: radial-gradient(closest-side, #fbbc04, transparent) !important; }
+#zoomer { will-change: transform, clip-path, opacity; backface-visibility: hidden; }
+.sw-grid .card { will-change: transform; }
+.ntp-bg i:nth-child(1){opacity:.34!important}.ntp-bg i:nth-child(2){opacity:.24!important}.ntp-bg i:nth-child(3){opacity:.26!important; top: calc(100vh - 380px) !important;}

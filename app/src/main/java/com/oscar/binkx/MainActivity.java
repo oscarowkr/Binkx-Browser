@@ -324,23 +324,39 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
-    /** Only claim the back gesture when Binkx has something to go back to, so Android can show its back-to-home preview. */
+    /** Only claim the back gesture when Binkx has something to go back to, so Android can show its back-to-home preview.
+     *  Fix: on some phones (Samsung) a panel could close mid-gesture, Binkx then let go of the gesture and the release
+     *  closed the whole app. Now Binkx holds on to the gesture until it finishes, and lets go a moment later. */
+    private boolean backGesture = false;
+    private final Runnable releaseBack = this::doReleaseBack;
     @android.annotation.SuppressLint("NewApi")
     private void updateBackCallback() {
         if (Build.VERSION.SDK_INT < 33) return;
         boolean want = backEnabled || customView != null;
-        OnBackInvokedDispatcher d = getOnBackInvokedDispatcher();
+        main.removeCallbacks(releaseBack);
         if (want && backCallback == null) {
-            OnBackInvokedCallback cb = () -> {
-                if (customView != null) hideCustomView();
-                else send("back", new JSONObject());
-            };
-            d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            OnBackInvokedCallback cb;
+            if (Build.VERSION.SDK_INT >= 34) {
+                cb = new android.window.OnBackAnimationCallback() {
+                    @Override public void onBackStarted(android.window.BackEvent e) { backGesture = true; }
+                    @Override public void onBackCancelled() { backGesture = false; updateBackCallback(); }
+                    @Override public void onBackInvoked() { backGesture = false; if (customView != null) hideCustomView(); else send("back", new JSONObject()); updateBackCallback(); }
+                };
+            } else {
+                cb = () -> { if (customView != null) hideCustomView(); else send("back", new JSONObject()); };
+            }
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
             backCallback = cb;
         } else if (!want && backCallback != null) {
-            d.unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);
-            backCallback = null;
+            main.postDelayed(releaseBack, 450);
         }
+    }
+    @android.annotation.SuppressLint("NewApi")
+    private void doReleaseBack() {
+        if (backCallback == null || backEnabled || customView != null) return;
+        if (backGesture) { main.postDelayed(releaseBack, 300); return; }
+        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);
+        backCallback = null;
     }
 
     // ------------------------------------------------------------------ layout
