@@ -878,6 +878,7 @@ function closeTopOverlay() {
   if (overlay === 'update') return; // can't back out of a required update
   if (overlay === 'prelock') return; // test builds stay locked until the code is entered
   if (overlay === 'profiles') return; // pick who's browsing first
+  if (overlay === 'boot') return;
   if (overlay === 'action') return closeActionCard();
   if (overlay === 'search') closeSearch();
   else if (overlay === 'switcher') closeSwitcher();
@@ -2128,3 +2129,8 @@ window.binkxBeforeSwitch = () => { try { saveSession(true); } catch (e) {} tabs.
 syncNoAI(settings);
 setTimeout(() => BinkxProfiles.gate(), 300);
 if (!settings.themeAnim) settings.themeAnim = 'burst';
+
+/* v1.2 boot: keep Binkx full-screen under the loader, then reveal */
+try { showOverlay('boot'); } catch (e) {}
+window.binkxBootDone = () => { try { hideOverlay('boot'); } catch (e) {} };
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => BinkxBoot.done(), 200)));

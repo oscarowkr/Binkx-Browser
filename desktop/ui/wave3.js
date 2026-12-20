@@ -1,6 +1,67 @@
 /* Binkx — shared by Windows + Android:
    pinned AIs, the painted-logo intro + setup wizard, languages, holiday logos, Binkx Link radar, legal. */
 
+/* ---------------- v1.2 boot screen: Google-style morphing loader on a flat backdrop, then the shape becomes a window
+   into Binkx and grows to fill the screen (Binkx loads behind it, so opening feels smooth) ---------------- */
+const BinkxBoot = (() => {
+  const N = 48, TAU = Math.PI * 2;
+  const SHAPES = [
+    (a) => 1 + 0.09 * Math.cos(8 * a),                       // cookie
+    (a) => 1 / Math.sqrt(Math.cos(a) ** 2 + (Math.sin(a) / 0.66) ** 2) * 0.92, // pill
+    (a) => 1 + 0.13 * Math.cos(12 * a),                      // soft burst
+    (a) => 1 + 0.1 * Math.cos(5 * a),                         // pentagon-ish
+    (a) => 1 + 0.16 * Math.cos(4 * a),                        // clover
+    () => 1                                                   // circle
+  ];
+  const COLS = ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#a142f4', '#4285f4'];
+  const pts = (f, cx, cy, R, rot = 0) => Array.from({ length: N }, (_, i) => { const a = i / N * TAU; const r = f(a) * R; return [cx + r * Math.cos(a + rot), cy + r * Math.sin(a + rot)]; });
+  const poly = (p, unit = '%') => p.map(([x, y]) => `${x.toFixed(2)}${unit} ${y.toFixed(2)}${unit}`).join(',');
+  let el, shape, shapeIdx = 0, timer = 0, started = performance.now(), finished = false;
+  const dark = matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  function start() {
+    el = document.createElement('div');
+    el.id = 'bootSplash';
+    el.style.background = dark ? '#1b1c21' : '#eef1f8';
+    el.innerHTML = '<i class="bs-shape"></i>';
+    document.body.appendChild(el);
+    shape = el.querySelector('.bs-shape');
+    step();
+    timer = setInterval(step, 620);
+    if (window.BinkxNative) try { document.documentElement.classList.add('booting'); } catch (e) {}
+  }
+  function step() {
+    const from = SHAPES[shapeIdx % SHAPES.length], to = SHAPES[(shapeIdx + 1) % SHAPES.length];
+    shape.animate([{ clipPath: `polygon(${poly(pts(from, 50, 50, 44))})`, background: COLS[shapeIdx % COLS.length] },
+      { clipPath: `polygon(${poly(pts(to, 50, 50, 44))})`, background: COLS[(shapeIdx + 1) % COLS.length] }],
+      { duration: 560, easing: 'cubic-bezier(.34,1.45,.64,1)', fill: 'forwards' });
+    shapeIdx++;
+  }
+  // called once Binkx has drawn itself underneath
+  function done() {
+    if (finished || !el) return; finished = true;
+    const wait = Math.max(0, 700 - (performance.now() - started)); // never flash by too quickly
+    setTimeout(() => {
+      clearInterval(timer);
+      const r = shape.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width * 0.44;
+      const f = SHAPES[shapeIdx % SHAPES.length], W = innerWidth, H = innerHeight;
+      const big = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / (R * 0.82) * 1.1;
+      const outer = `0px 0px,${W}px 0px,${W}px ${H}px,0px ${H}px,0px 0px`;
+      const hole = (s) => `polygon(evenodd,${outer},${poly(pts(f, cx, cy, R * s), 'px')})`;
+      shape.style.visibility = 'hidden';
+      // the shape turns into a window onto Binkx…
+      const a = el.animate([{ clipPath: hole(0.98) }, { clipPath: hole(1.25), offset: 0.25 }, { clipPath: hole(big) }], { duration: 820, easing: 'cubic-bezier(.55,0,.15,1)', fill: 'forwards' });
+      // …and Binkx zooms gently into place behind it
+      [...document.body.children].filter((c) => c !== el && !c.matches('script')).forEach((c) => {
+        try { c.animate([{ transform: 'scale(1.12)', filter: 'blur(4px)' }, { transform: 'none', filter: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,0,0,1)' }); } catch (e) {}
+      });
+      a.onfinish = () => { el.remove(); document.documentElement.classList.remove('booting'); try { window.binkxBootDone && window.binkxBootDone(); } catch (e) {} };
+    }, wait);
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  setTimeout(done, 6000); // safety net
+  return { done };
+})();
+
 /* ---------------- AIs ---------------- */
 const AIS = [
   { id: 'chatneo', name: 'ChatNeo', url: 'https://chatneoai.vercel.app', bg: '#111', fg: '#fff', logo: 'ai-chatneo.png', blurb: 'Fast, friendly and made for Binkx', rec: true },

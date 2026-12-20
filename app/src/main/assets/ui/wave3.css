@@ -379,3 +379,9 @@
 .pf-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .pf-del { color: #b3261e !important; margin-left: auto; }
 .btn.sm { height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* ---- boot screen ---- */
+#bootSplash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; pointer-events: auto; will-change: clip-path; }
+#bootSplash .bs-shape { width: 64px; height: 64px; display: block; animation: bsSpin 1.4s linear infinite; will-change: transform, clip-path; }
+@keyframes bsSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #bootSplash .bs-shape { animation-duration: 3s; } }

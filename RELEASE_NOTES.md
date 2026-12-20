@@ -11,3 +11,5 @@
 - 🙅 Don't want AI? Pick "No AI" and the AI button disappears
 - ⬇️ Downloads on Android now show a live notification with a wavy progress bar
 - 🔤 Fixed the name of another tab peeking out of the search bar
+- 🌀 A smooth new start-up: Google-style shapes spin while Binkx gets ready, then open up like a window straight into your browser
+- ⭕ Drag the side tabs right down to neat little round site icons

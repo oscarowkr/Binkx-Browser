@@ -2401,3 +2401,5 @@ window.binkxBeforeSwitch = () => { try { saveSession(true); } catch (e) {} };
 syncNoAI(settings);
 setTimeout(() => BinkxProfiles.gate(), 300);
 if (!settings.themeAnim) settings.themeAnim = 'burst';
+
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => BinkxBoot.done(), 200)));
