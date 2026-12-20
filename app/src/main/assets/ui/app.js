@@ -1651,7 +1651,6 @@ function renderSettings(body) {
     sw.appendChild(w);
   });
   look.appendChild(sw);
-  segRow(look, 'Mode switch effect', 'themeAnim', [['burst', 'Burst'], ['wipe', 'Sweep'], ['drop', 'Drop'], ['dissolve', 'Melt']], () => themeSwap(() => {}));
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
@@ -1768,23 +1767,14 @@ function themeSwap(fn) {
   if (!document.startViewTransition) { fn(); return; }
   root.classList.add('theme-swapping');
   const t = document.startViewTransition(() => fn());
-  const fx = settings.themeAnim || 'burst', W = innerWidth, Hh = innerHeight;
   const NEW = '::view-transition-new(root)', OLD = '::view-transition-old(root)';
+  root.style.setProperty('--vt-x', x + 'px'); root.style.setProperty('--vt-y', y + 'px');
   t.ready.then(() => {
-    // pick your effect in Settings → Look → Mode switch effect
-    if (fx === 'wipe') { // a soft diagonal sweep from the top-left corner
-      root.animate({ clipPath: ['polygon(0 0, 0 0, 0 0)', `polygon(0 0, ${W * 2.2}px 0, 0 ${Hh * 2.2}px)`] }, { duration: 760, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: NEW });
-    } else if (fx === 'drop') { // the new look drops down like a blind and bounces into place
-      root.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'], transform: ['translateY(-24px)', 'translateY(6px)', 'none'] }, { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
-    } else if (fx === 'dissolve') { // the old look melts away into the new one
-      root.animate({ opacity: [0, 1], transform: ['scale(.985)', 'none'] }, { duration: 560, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
-      root.animate({ opacity: [1, 0], filter: ['blur(0px)', 'blur(10px)'] }, { duration: 560, easing: 'linear', pseudoElement: OLD });
-      return;
-    } else { // burst: the new look bursts out in a circle from your finger
-      root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`], transform: ['scale(1.06)', 'scale(1)'] },
-        { duration: 820, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: NEW });
-    }
-    root.animate({ filter: ['brightness(1)', 'brightness(.55) blur(2px)'] }, { duration: 820, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD });
+    // burst with a soft, feathered edge and a hint of colour fringing (chromatic aberration) that settles as it grows
+    root.animate({ '--vt-r': ['0px', r + 120 + 'px'] }, { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW });
+    root.animate({ filter: ['drop-shadow(5px 0 0 rgba(255,40,80,.55)) drop-shadow(-5px 0 0 rgba(40,140,255,.55))', 'drop-shadow(2px 0 0 rgba(255,40,80,.3)) drop-shadow(-2px 0 0 rgba(40,140,255,.3))', 'drop-shadow(0 0 0 rgba(255,40,80,0)) drop-shadow(0 0 0 rgba(40,140,255,0))'], transform: ['scale(1.03)', 'none'] },
+      { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW });
+    root.animate({ filter: ['brightness(1)', 'brightness(.7)'] }, { duration: 900, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD });
   }).catch(() => {});
   t.finished.finally(() => root.classList.remove('theme-swapping'));
 }

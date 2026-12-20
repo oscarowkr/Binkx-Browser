@@ -7,7 +7,6 @@
 - 📱 The smart search bar now sits neatly in its own space and stays quiet when it moves for a site's buttons
 - 👨‍👩‍👧 Profiles: up to 3 people can share Binkx, each with their own tabs, bookmarks, settings and sign-in. Add a password to keep yours private
 - ↔️ Make the side tabs as wide or narrow as you like on Windows: just drag the edge
-- 🌗 Four ways to switch between light and dark: Burst, Sweep, Drop or Melt
 - 🙅 Don't want AI? Pick "No AI" and the AI button disappears
 - ⬇️ Downloads on Android now show a live notification with a wavy progress bar
 - 🔤 Fixed the name of another tab peeking out of the search bar
@@ -15,3 +14,4 @@
 - ⭕ Drag the side tabs right down to neat little round site icons
 - 👋 A brand-new welcome: playful Google shapes bounce, morph and get squeezed into the red dot of Binkx
 - 🆕 After every update, see exactly what's new on a friendly new page
+- 🌗 Switching between light and dark now bursts out from your finger with a soft, dreamy edge
