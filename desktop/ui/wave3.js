@@ -996,7 +996,7 @@ const BinkxTranslate = (() => {
   window.bxNativeDone = (d) => { const f = calls[d.cb]; if (f) { delete calls[d.cb]; f(d); } };
   const nat = () => window.BinkxNative;
   function evalPage(js) {
-    if (window.bloom) { const tab = typeof activeTab === 'function' && activeTab(); return tab && tab.wv ? tab.wv.executeJavaScript(js, false) : Promise.resolve(null); }
+    if (window.bloom) { const tab = typeof activeTab === 'function' && activeTab(); if (!tab || !tab.wv) return Promise.resolve(null); try { return tab.wv.executeJavaScript(js, false).catch(() => null); } catch (e) { return Promise.resolve(null); } }
     return new Promise((res) => { const cb = 'e' + (++seq); calls[cb] = (d) => { try { res(JSON.parse(d.result)); } catch (e) { res(null); } };
       nat().evalTab(activeId, js, cb); setTimeout(() => calls[cb] && (delete calls[cb], res(null)), 15000); });
   }
@@ -1032,8 +1032,8 @@ background:linear-gradient(90deg,transparent,#4285f4 25%,#a142f4 45%,#ea4335 62%
 @keyframes bxtrSweep{from{transform:rotate(18deg) translateX(-60%)}to{transform:rotate(18deg) translateX(330%)}}
 @keyframes bxtrScan{from{transform:rotate(18deg) translateX(-60%)}to{transform:rotate(18deg) translateX(330%)}}
 @keyframes bxtrPulse{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(70deg)}}\`;document.documentElement.appendChild(s);
-const d=document.createElement('div');d.id='bx-tr-fx';d.innerHTML='<i class="edge"></i><i class="band"></i>';document.documentElement.appendChild(d);})()`;
-  const COLLECT = PAGE_FX + `;(()=>{const S=/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|TEXTAREA|SVG|KBD|SAMP|SELECT|OPTION|IFRAME|CANVAS|MATH)$/;
+const d=document.createElement('div');d.id='bx-tr-fx';['edge','band'].forEach(c=>{const i=document.createElement('i');i.className=c;d.appendChild(i)});document.documentElement.appendChild(d);})()`;
+  const COLLECT = `try{` + PAGE_FX + `}catch(e){};(()=>{try{const S=/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|TEXTAREA|SVG|KBD|SAMP|SELECT|OPTION|IFRAME|CANVAS|MATH)$/;
 const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(n){const v=n.nodeValue;if(!v||v.trim().length<2||!/\\p{L}/u.test(v))return 2;
 for(let p=n.parentElement;p&&p!==document.body;p=p.parentElement){if(S.test(p.tagName)||p.isContentEditable||p.id==='bx-tr-fx')return 2;}return 1;}});
 const old=window.__bxT;if(old)old.nodes.forEach((n,i)=>{n.nodeValue=old.orig[i]});
@@ -1041,8 +1041,8 @@ const nodes=[];let n;while((n=w.nextNode())&&nodes.length<1500)nodes.push(n);
 const vh=innerHeight,vis=(n)=>{const r=n.parentElement.getBoundingClientRect();return r.bottom>0&&r.top<vh&&r.width>0?1:0};
 const k=nodes.map((n,i)=>[vis(n),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>nodes[x[1]]);
 window.__bxT={nodes:k,orig:k.map(n=>n.nodeValue)};document.getElementById('bx-tr-fx').className='busy';
-return JSON.stringify(k.map(n=>n.nodeValue.trim()));})()`;
-  const APPLY = (tr, done) => `(()=>{const T=window.__bxT,fx=document.getElementById('bx-tr-fx');if(!T)return 0;const tr=${JSON.stringify(tr)};
+return JSON.stringify(k.map(n=>n.nodeValue.trim()));}catch(e){return '[]'}})()`;
+  const APPLY = (tr, done) => `(()=>{try{const T=window.__bxT,fx=document.getElementById('bx-tr-fx');if(!T)return 0;const tr=${JSON.stringify(tr)};
 const W=innerWidth,H=innerHeight;let live=0;
 const glyph=(s)=>{const c=s.replace(/\\s/g,'')||'abc';return c[Math.floor(Math.random()*c.length)]};
 const morph=(n,from,to)=>{const t0=performance.now(),D=520;const st=(now)=>{const p=Math.min(1,(now-t0)/D),k=Math.round(p*to.length);
@@ -1050,9 +1050,9 @@ let s=to.slice(0,k);for(let i=k;i<Math.max(to.length,Math.round(from.length*(1-p
 tr.forEach((s,i)=>{const n=T.nodes[i];if(!n||typeof s!=='string')return;const o=T.orig[i],fin=o.match(/^\\s*/)[0]+s+o.match(/\\s*$/)[0];
 if(n.nodeValue===fin)return;const el=n.parentElement,r=el&&el.getBoundingClientRect();
 if(r&&r.bottom>0&&r.top<H&&live<220){live++;const d=Math.max(0,Math.min(1,(r.left+r.top*.5)/(W+H*.5)))*800;setTimeout(()=>morph(n,n.nodeValue,fin),d);}else n.nodeValue=fin;});
-if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}return 1;})()`;
-  const RESTORE = `(()=>{const T=window.__bxT;if(!T)return 0;T.nodes.forEach((n,i)=>{n.nodeValue=T.orig[i]});window.__bxT=null;const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();return 1;})()`;
-  const STOP_FX = `(()=>{const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();})()`;
+if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}return 1;}catch(e){return 0}})()`;
+  const RESTORE = `(()=>{try{const T=window.__bxT;if(!T)return 0;T.nodes.forEach((n,i)=>{n.nodeValue=T.orig[i]});window.__bxT=null;const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();return 1;}catch(e){return 0}})()`;
+  const STOP_FX = `(()=>{try{const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();}catch(e){}})()`;
   // ---- state per tab ----
   const state = {}; // tabId -> lang
   async function translate(lang) {
