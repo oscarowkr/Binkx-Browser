@@ -1272,3 +1272,6 @@ body.html-fullscreen #stage::after { display: none; }
 :root.vcollapsed .tab > .tab-close svg { width: 11px !important; height: 11px !important; }
 :root.vcollapsed .tab:hover > .tab-close { opacity: 1 !important; transform: scale(1) !important; pointer-events: auto !important; }
 :root.vcollapsed #tabs { overflow: visible !important; padding-top: 6px !important; }
+/* close button sits fully inside the tile's corner (it was being cut off) */
+:root.vcollapsed .tab > .tab-close { top: 1px !important; right: 1px !important; width: 16px !important; height: 16px !important; }
+:root.vcollapsed .tab > .tab-close svg { width: 10px !important; height: 10px !important; }
