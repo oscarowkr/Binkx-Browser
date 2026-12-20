@@ -1012,9 +1012,9 @@ const BinkxTranslate = (() => {
   }
   // ---- page side ----
   // compositor-friendly: the cover is a big disc that scales (no clip-path / blur re-render per frame); icons drawn on one canvas
-  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-fx'))return;const W=innerWidth,H=innerHeight,R=Math.hypot(W,H)+12,mob=W<700,NS='http://www.w3.org/2000/svg';
+  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-fx'))return;const W=innerWidth,H=innerHeight,R=Math.hypot(W,H)/.86+12,mob=W<700,NS='http://www.w3.org/2000/svg';
 const fx=document.createElement('div');fx.id='bx-tr-fx';fx.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647;overflow:hidden;contain:strict';
-const mk=(x,y)=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:'+(x-R)+'px;top:'+(y-R)+'px;width:'+2*R+'px;height:'+2*R+'px;border-radius:50%;overflow:hidden;transform:scale(0);will-change:transform;'+
+const mk=(x,y)=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:'+(x-R)+'px;top:'+(y-R)+'px;width:'+2*R+'px;height:'+2*R+'px;border-radius:50%;overflow:hidden;transform:scale(0);will-change:transform;-webkit-mask-image:radial-gradient(closest-side,#000 86%,transparent);mask-image:radial-gradient(closest-side,#000 86%,transparent);'+
 'background:linear-gradient(225deg,rgba(66,133,244,'+(mob?.96:.5)+'),rgba(26,115,232,'+(mob?.93:.3)+') 55%,rgba(103,80,236,'+(mob?.92:.26)+'));'+(mob?'':'-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);');fx.appendChild(d);return d;};
 const A=mk(W,0),B=mk(0,H);B.style.display='none';
 const c=document.createElement('canvas'),k=Math.min(2,devicePixelRatio||1);c.width=W*k;c.height=H*k;c.style.cssText='position:absolute;width:'+W+'px;height:'+H+'px';
@@ -1040,7 +1040,7 @@ const k=nodes.map((n,i)=>[vis(n),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>no
 window.__bxT={nodes:k,orig:k.map(n=>n.nodeValue)};window.__bxFx&&__bxFx.in();
 return JSON.stringify(k.map(n=>n.nodeValue.trim()));}catch(e){return '[]'}})()`;
   const APPLY = (tr, done) => `(()=>{try{const T=window.__bxT,F=window.__bxFx;if(!T)return 0;const tr=${JSON.stringify(tr)};
-const W=innerWidth,H=innerHeight,R=Math.hypot(W,H),D=1100,go=${done ? 1 : 0};
+const W=innerWidth,H=innerHeight,R=(Math.hypot(W,H)/.86+12)*.93,D=1100,go=${done ? 1 : 0};
 tr.forEach((s,i)=>{const n=T.nodes[i];if(!n||typeof s!=='string')return;const o=T.orig[i],fin=o.match(/^\\s*/)[0]+s+o.match(/\\s*$/)[0];
 if(n.nodeValue===fin)return;const el=n.parentElement,r=el&&el.getBoundingClientRect();
 if(go&&F&&r&&r.bottom>0&&r.top<H){const cx=r.left+r.width/2,cy=r.top+r.height/2,t=(1-Math.hypot(cx,H-cy)/R)*D-90;setTimeout(()=>{n.nodeValue=fin},Math.max(0,t));}else n.nodeValue=fin;});
