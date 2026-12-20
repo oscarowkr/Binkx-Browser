@@ -417,7 +417,7 @@ const BinkxIntro = (() => {
     ${part('M34 -600 L186 -600 L188 130 C192 190 176 236 130 240 L84 240 C40 236 26 190 30 130 Z')}
     ${part('M66 196 C64 260 67 330 71 380 C73 404 89 415 103 415 C119 415 132 403 133 380 C135 330 133 260 129 196 Z')}
   </g></svg>`;
-  async function play(host, { wordmark, button = 'Get started', dark = false, onButton }) {
+  async function play(host, { wordmark, button = 'Get started', dark = false, onButton, skipAll }) {
     const el = document.createElement('div');
     el.className = 'bi-stage' + (dark ? ' dark' : '');
     el.innerHTML = `<div class="bi-world"><h1 class="bi-hi">${typeof t === 'function' ? t('Hi there') : 'Hi there'}</h1><i class="bi-shape big"></i><i class="bi-shape small"></i></div>
@@ -436,6 +436,7 @@ const BinkxIntro = (() => {
     });
     el.querySelector('.bi-skip').onclick = () => {
       skipped = true; el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      if (skipAll) { el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => { el.remove(); skipAll(); }; return; }
       world.style.opacity = '0'; small.style.opacity = '0'; fingers.innerHTML = ''; logo.classList.add('in'); letters.forEach((l) => { l.style.opacity = 1; l.style.clipPath = 'none'; });
       el.querySelector('.bi-skip').remove();
     };
@@ -542,7 +543,7 @@ const BinkxIntro = (() => {
     if (!seen && !onboarded) return false; // first ever launch: onboarding plays the intro instead
     onShow && onShow();
     const dark = matchMedia('(prefers-color-scheme: dark)').matches || document.documentElement.classList.contains('dark');
-    play(document.body, { wordmark, dark, button: typeof t === 'function' ? t('See what’s new') : 'See what’s new' })
+    play(document.body, { wordmark, dark, skipAll: () => onHide && onHide(), button: typeof t === 'function' ? t('See what’s new') : 'See what’s new' })
       .then(() => whatsNew(document.body, { name: window.BINKX_RELEASE || '', notes: window.BINKX_NOTES, done: onHide }));
     return true;
   }
@@ -554,6 +555,7 @@ const BinkxSetup = (() => {
   const h = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function intro() {
     el.innerHTML = '';
+    if (window.bloom) return next(); // Windows: straight into setup, no intro animation
     const dark = document.documentElement.classList.contains('dark') || matchMedia('(prefers-color-scheme: dark)').matches;
     BinkxIntro.play(el, { wordmark: A.wordmark(), dark, button: t('Get started') }).then(() => next());
   }

@@ -2410,4 +2410,4 @@ function sideGlide() {
   items.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateX(-10px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: dur(300), delay: Math.min(i, 8) * 18, easing: EASE_SPRING, fill: 'backwards' }));
 }
 
-setTimeout(() => { const l = document.querySelector('#ntp .wm-letter') || document.querySelector('.wm-letter'); BinkxIntro.afterUpdate({ version: (typeof APP !== 'undefined' && APP && APP.version) || '', onboarded: store.get('onboarded', 0) >= 3, wordmark: l ? l.parentElement.innerHTML : 'Binkx' }); }, 1400);
+// Windows: no intro / what's new after updates
