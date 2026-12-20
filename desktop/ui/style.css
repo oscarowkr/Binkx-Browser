@@ -1262,3 +1262,13 @@ body.html-fullscreen #stage::after { display: none; }
 :root.vcollapsed .vs-head .icon-btn { display: grid !important; place-items: center; padding: 0 !important; }
 :root.vcollapsed .vs-head .icon-btn svg { margin: 0 !important; }
 :root.vcollapsed .vs-count { display: none !important; }
+
+/* v1.2 — side tabs: names always show when open; when shrunk to icons, hover shows a small close button on the corner */
+:root.vtabs:not(.vcollapsed) .tab .tab-title { display: block !important; opacity: 1 !important; }
+:root.vtabs:not(.vcollapsed) .tab { justify-content: flex-start !important; }
+:root.vcollapsed .tab > .tab-close { display: grid !important; position: absolute; top: -4px; right: -4px; width: 18px !important; height: 18px !important; border-radius: 50%;
+  background: var(--surface-container-highest) !important; color: var(--on-surface); box-shadow: 0 1px 4px rgba(0,0,0,.3); opacity: 0 !important; transform: scale(.6) !important;
+  pointer-events: none; transition: opacity .15s, transform .3s cubic-bezier(.34,1.6,.64,1); z-index: 4; place-items: center; }
+:root.vcollapsed .tab > .tab-close svg { width: 11px !important; height: 11px !important; }
+:root.vcollapsed .tab:hover > .tab-close { opacity: 1 !important; transform: scale(1) !important; pointer-events: auto !important; }
+:root.vcollapsed #tabs { overflow: visible !important; padding-top: 6px !important; }

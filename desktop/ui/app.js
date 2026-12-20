@@ -654,7 +654,8 @@ function collapseTab(el, onDone) {
 
 function layoutTabs() {
   requestAnimationFrame(() => {
-    for (const t of tabs) t.el.classList.toggle('narrow', t.el.offsetWidth < 86); // layout width (ignores the open animation's scale, which made a fresh tab flash its X)
+    const side = document.documentElement.classList.contains('vtabs');
+    for (const t of tabs) t.el.classList.toggle('narrow', !side && t.el.offsetWidth < 86); // side tabs are never 'narrow' (that hid their names) // layout width (ignores the open animation's scale, which made a fresh tab flash its X)
   });
 }
 window.addEventListener('resize', layoutTabs);
@@ -2389,6 +2390,7 @@ function applyTabsSide() {
   root.style.setProperty('--vtw', (settings.sideW || 216) + 'px');
   root.classList.toggle('vtabs', side);
   root.classList.toggle('vcollapsed', side && !!settings.sideCollapsed);
+  tabs.forEach((t) => t.el && t.el.classList.remove('narrow'));
   paintSideCount();
 }
 function toggleSideTabs() {
