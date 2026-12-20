@@ -1012,17 +1012,24 @@ const BinkxTranslate = (() => {
   }
   // ---- page side ----
   const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-css'))return;const s=document.createElement('style');s.id='bx-tr-css';s.textContent=\`
+@property --bxa{syntax:'<angle>';inherits:false;initial-value:0deg}
 #bx-tr-fx{position:fixed;inset:0;pointer-events:none;z-index:2147483647;overflow:hidden}
-#bx-tr-fx .edge{position:absolute;inset:0;box-shadow:inset 0 0 60px 8px rgba(66,133,244,.55),inset 0 0 120px 24px rgba(161,66,244,.35);animation:bxtrPulse 1.6s ease-in-out infinite;opacity:0;transition:opacity .4s}
-#bx-tr-fx.busy .edge{opacity:1}
-#bx-tr-fx .band{position:absolute;top:-50%;left:-60%;width:60%;height:200%;transform:rotate(18deg) translateX(-120%);filter:blur(38px);opacity:.75;
-background:linear-gradient(90deg,transparent,#4285f4 25%,#a142f4 45%,#ea4335 62%,#fbbc04 78%,transparent)}
-#bx-tr-fx.busy .band{animation:bxtrScan 1.8s cubic-bezier(.4,0,.2,1) infinite;opacity:.35}
-#bx-tr-fx.go .band{animation:bxtrSweep 1.1s cubic-bezier(.3,0,.2,1) forwards;opacity:.8}
-@keyframes bxtrSweep{from{transform:rotate(18deg) translateX(-60%)}to{transform:rotate(18deg) translateX(330%)}}
-@keyframes bxtrScan{from{transform:rotate(18deg) translateX(-60%)}to{transform:rotate(18deg) translateX(330%)}}
-@keyframes bxtrPulse{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(70deg)}}\`;document.documentElement.appendChild(s);
-const d=document.createElement('div');d.id='bx-tr-fx';['edge','band'].forEach(c=>{const i=document.createElement('i');i.className=c;d.appendChild(i)});document.documentElement.appendChild(d);})()`;
+#bx-tr-fx i{position:absolute;display:block}
+#bx-tr-fx .ring,#bx-tr-fx .line{inset:0;background:conic-gradient(from var(--bxa),#4285f4,#a142f4,#ea4335,#fbbc04,#34a853,#4285f4);
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;
+animation:bxtrSpin 2.6s linear infinite;transition:opacity .6s cubic-bezier(.2,0,0,1)}
+#bx-tr-fx .ring{padding:14px;filter:blur(16px)}
+#bx-tr-fx .line{padding:2.5px;filter:blur(1px)}
+#bx-tr-fx.busy .ring{opacity:.85}#bx-tr-fx.busy .line{opacity:.9}
+#bx-tr-fx .wash{inset:-30% -10%;transform:translateX(-110%);filter:blur(40px);opacity:0;
+background:linear-gradient(110deg,transparent 30%,rgba(66,133,244,.20) 42%,rgba(161,66,244,.24) 50%,rgba(234,67,53,.16) 58%,rgba(251,188,4,.10) 64%,transparent 74%)}
+#bx-tr-fx.go .wash{animation:bxtrWash 1.35s cubic-bezier(.45,0,.15,1) forwards}
+#bx-tr-fx.go .ring,#bx-tr-fx.go .line{opacity:0;transition:opacity 1s ease .55s}
+@keyframes bxtrSpin{to{--bxa:360deg}}
+@keyframes bxtrWash{0%{transform:translateX(-110%);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(110%);opacity:0}}
+.bx-tr-melt{filter:blur(6px)!important;opacity:.2!important;transition:filter .2s ease-in,opacity .2s ease-in!important}
+.bx-tr-form{transition:filter .55s cubic-bezier(.2,0,0,1),opacity .55s cubic-bezier(.2,0,0,1)!important}\`;document.documentElement.appendChild(s);
+const d=document.createElement('div');d.id='bx-tr-fx';['wash','ring','line'].forEach(c=>{const i=document.createElement('i');i.className=c;d.appendChild(i)});document.documentElement.appendChild(d);})()`;
   const COLLECT = `try{` + PAGE_FX + `}catch(e){};(()=>{try{const S=/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|TEXTAREA|SVG|KBD|SAMP|SELECT|OPTION|IFRAME|CANVAS|MATH)$/;
 const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(n){const v=n.nodeValue;if(!v||v.trim().length<2||!/\\p{L}/u.test(v))return 2;
 for(let p=n.parentElement;p&&p!==document.body;p=p.parentElement){if(S.test(p.tagName)||p.isContentEditable||p.id==='bx-tr-fx')return 2;}return 1;}});
@@ -1033,14 +1040,14 @@ const k=nodes.map((n,i)=>[vis(n),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(x=>no
 window.__bxT={nodes:k,orig:k.map(n=>n.nodeValue)};document.getElementById('bx-tr-fx').className='busy';
 return JSON.stringify(k.map(n=>n.nodeValue.trim()));}catch(e){return '[]'}})()`;
   const APPLY = (tr, done) => `(()=>{try{const T=window.__bxT,fx=document.getElementById('bx-tr-fx');if(!T)return 0;const tr=${JSON.stringify(tr)};
-const W=innerWidth,H=innerHeight;let live=0;
-const glyph=(s)=>{const c=s.replace(/\\s/g,'')||'abc';return c[Math.floor(Math.random()*c.length)]};
-const morph=(n,from,to)=>{const t0=performance.now(),D=520;const st=(now)=>{const p=Math.min(1,(now-t0)/D),k=Math.round(p*to.length);
-let s=to.slice(0,k);for(let i=k;i<Math.max(to.length,Math.round(from.length*(1-p)));i++)s+=(to[i]===' '?' ':glyph(to));n.nodeValue=s;if(p<1)requestAnimationFrame(st);else n.nodeValue=to;};requestAnimationFrame(st);};
+const W=innerWidth,H=innerHeight;let live=0;const els=new Map();
 tr.forEach((s,i)=>{const n=T.nodes[i];if(!n||typeof s!=='string')return;const o=T.orig[i],fin=o.match(/^\\s*/)[0]+s+o.match(/\\s*$/)[0];
 if(n.nodeValue===fin)return;const el=n.parentElement,r=el&&el.getBoundingClientRect();
-if(r&&r.bottom>0&&r.top<H&&live<220){live++;const d=Math.max(0,Math.min(1,(r.left+r.top*.5)/(W+H*.5)))*800;setTimeout(()=>morph(n,n.nodeValue,fin),d);}else n.nodeValue=fin;});
-if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1300);}return 1;}catch(e){return 0}})()`;
+if(${done ? 1 : 0}&&r&&r.bottom>0&&r.top<H&&r.height<260&&live<260){live++;const d=150+Math.max(0,Math.min(1,(r.left+r.width*.3+r.top*.35)/(W+H*.35)))*950;
+const g=els.get(el)||{d,list:[]};g.d=Math.min(g.d,d);g.list.push([n,fin]);els.set(el,g);}else n.nodeValue=fin;});
+els.forEach((g,el)=>setTimeout(()=>{el.classList.add('bx-tr-melt');setTimeout(()=>{g.list.forEach(([n,f])=>{n.nodeValue=f});
+el.classList.remove('bx-tr-melt');el.classList.add('bx-tr-form');setTimeout(()=>el.classList.remove('bx-tr-form'),600);},210);},g.d));
+if(${done ? 1 : 0}&&fx){fx.className='go';setTimeout(()=>fx.remove(),1900);}return 1;}catch(e){return 0}})()`;
   const RESTORE = `(()=>{try{const T=window.__bxT;if(!T)return 0;T.nodes.forEach((n,i)=>{n.nodeValue=T.orig[i]});window.__bxT=null;const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();return 1;}catch(e){return 0}})()`;
   const STOP_FX = `(()=>{try{const fx=document.getElementById('bx-tr-fx');if(fx)fx.remove();}catch(e){}})()`;
   // ---- state per tab ----
