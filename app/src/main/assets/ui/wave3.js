@@ -494,16 +494,16 @@ const BinkxIntro = (() => {
     el.querySelector('.bi-go').onclick = () => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 320, fill: 'forwards' }).onfinish = () => { el.remove(); done && done(); }; };
   }
   // after an update: play the intro, then "See what's new"
-  function afterUpdate({ wordmark, onShow, onHide }) {
-    let seen = ''; try { seen = localStorage.getItem('bx-seen-release') || ''; } catch (e) {}
-    const now = window.BINKX_RELEASE || '';
+  function afterUpdate({ wordmark, onShow, onHide, onboarded, version }) {
+    let seen = ''; try { seen = localStorage.getItem('bx-seen-version') || ''; } catch (e) {}
+    const now = version || window.BINKX_RELEASE || ''; // every installed update counts, even with the same public name
     if (!now || seen === now) return false;
-    try { localStorage.setItem('bx-seen-release', now); } catch (e) {}
-    if (!seen) return false; // first ever launch: onboarding plays the intro instead
+    try { localStorage.setItem('bx-seen-version', now); } catch (e) {}
+    if (!seen && !onboarded) return false; // first ever launch: onboarding plays the intro instead
     onShow && onShow();
     const dark = matchMedia('(prefers-color-scheme: dark)').matches || document.documentElement.classList.contains('dark');
     play(document.body, { wordmark, dark, button: typeof t === 'function' ? t('See what’s new') : 'See what’s new' })
-      .then(() => whatsNew(document.body, { name: now, notes: window.BINKX_NOTES, done: onHide }));
+      .then(() => whatsNew(document.body, { name: window.BINKX_RELEASE || '', notes: window.BINKX_NOTES, done: onHide }));
     return true;
   }
   return { play, whatsNew, afterUpdate };

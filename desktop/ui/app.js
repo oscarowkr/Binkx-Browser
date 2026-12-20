@@ -1995,10 +1995,10 @@ function themeSwap(fn) {
   root.style.setProperty('--vt-x', x + 'px'); root.style.setProperty('--vt-y', y + 'px');
   t.ready.then(() => {
     // burst with a soft, feathered edge and a hint of colour fringing (chromatic aberration) that settles as it grows
-    root.animate({ '--vt-r': ['0px', r + 120 + 'px'] }, { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW });
+    root.animate({ '--vt-r': ['0px', r + 120 + 'px'] }, { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW, fill: 'forwards' }); // forwards: no flash on the last frame
     root.animate({ filter: ['drop-shadow(5px 0 0 rgba(255,40,80,.55)) drop-shadow(-5px 0 0 rgba(40,140,255,.55))', 'drop-shadow(2px 0 0 rgba(255,40,80,.3)) drop-shadow(-2px 0 0 rgba(40,140,255,.3))', 'drop-shadow(0 0 0 rgba(255,40,80,0)) drop-shadow(0 0 0 rgba(40,140,255,0))'], transform: ['scale(1.03)', 'none'] },
-      { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW });
-    root.animate({ transform: ['scale(1)', 'scale(.97)'], filter: ['brightness(1)', 'brightness(.7)'] }, { duration: 900, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD });
+      { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW, fill: 'forwards' });
+    root.animate({ transform: ['scale(1)', 'scale(.97)'], filter: ['brightness(1)', 'brightness(.7)'] }, { duration: 900, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD, fill: 'forwards' });
   }).catch(() => {});
   t.finished.finally(() => root.classList.remove('theme-swapping'));
 }
@@ -2410,4 +2410,4 @@ function sideGlide() {
   items.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateX(-10px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: dur(300), delay: Math.min(i, 8) * 18, easing: EASE_SPRING, fill: 'backwards' }));
 }
 
-setTimeout(() => { const l = document.querySelector('#ntp .wm-letter') || document.querySelector('.wm-letter'); BinkxIntro.afterUpdate({ wordmark: l ? l.parentElement.innerHTML : 'Binkx' }); }, 1400);
+setTimeout(() => { const l = document.querySelector('#ntp .wm-letter') || document.querySelector('.wm-letter'); BinkxIntro.afterUpdate({ version: (typeof APP !== 'undefined' && APP && APP.version) || '', onboarded: store.get('onboarded', 0) >= 3, wordmark: l ? l.parentElement.innerHTML : 'Binkx' }); }, 1400);

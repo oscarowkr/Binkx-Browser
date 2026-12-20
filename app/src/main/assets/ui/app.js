@@ -1771,10 +1771,10 @@ function themeSwap(fn) {
   root.style.setProperty('--vt-x', x + 'px'); root.style.setProperty('--vt-y', y + 'px');
   t.ready.then(() => {
     // burst with a soft, feathered edge and a hint of colour fringing (chromatic aberration) that settles as it grows
-    root.animate({ '--vt-r': ['0px', r + 120 + 'px'] }, { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW });
+    root.animate({ '--vt-r': ['0px', r + 120 + 'px'] }, { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW, fill: 'forwards' }); // forwards: no flash on the last frame
     root.animate({ filter: ['drop-shadow(5px 0 0 rgba(255,40,80,.55)) drop-shadow(-5px 0 0 rgba(40,140,255,.55))', 'drop-shadow(2px 0 0 rgba(255,40,80,.3)) drop-shadow(-2px 0 0 rgba(40,140,255,.3))', 'drop-shadow(0 0 0 rgba(255,40,80,0)) drop-shadow(0 0 0 rgba(40,140,255,0))'], transform: ['scale(1.03)', 'none'] },
-      { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW });
-    root.animate({ filter: ['brightness(1)', 'brightness(.7)'] }, { duration: 900, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD });
+      { duration: 900, easing: 'cubic-bezier(.22,0,0,1)', pseudoElement: NEW, fill: 'forwards' });
+    root.animate({ filter: ['brightness(1)', 'brightness(.7)'] }, { duration: 900, easing: 'cubic-bezier(.3,0,0,1)', pseudoElement: OLD, fill: 'forwards' });
   }).catch(() => {});
   t.finished.finally(() => root.classList.remove('theme-swapping'));
 }
@@ -2127,4 +2127,4 @@ window.binkxBootDone = () => { try { hideOverlay('boot'); } catch (e) {} try { N
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => BinkxBoot.done(), 200)));
 
 // v1.2: after an update, the intro plays with "See what's new"
-setTimeout(() => BinkxIntro.afterUpdate({ wordmark: wordmarkHtml(false), onShow: () => showOverlay('whatsnew'), onHide: () => hideOverlay('whatsnew') }), 1400);
+setTimeout(() => BinkxIntro.afterUpdate({ version: (() => { try { return N.version(); } catch (e) { return ''; } })(), onboarded: store.get('onboarded', 0) >= 3, wordmark: wordmarkHtml(false), onShow: () => showOverlay('whatsnew'), onHide: () => hideOverlay('whatsnew') }), 1400);
