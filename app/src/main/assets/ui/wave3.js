@@ -652,6 +652,7 @@ function bxWave(el, loading, p) {
 /* ---------------- Profiles: up to 3 people on one device, each with their own tabs, settings, sign-in (and password if they like) ---------------- */
 const BX_PROFILE = (() => { try { return Math.min(3, Math.max(1, +localStorage.getItem('bx-profile') || 1)); } catch (e) { return 1; } })();
 const BinkxProfiles = (() => {
+  const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLORS = ['#4285f4', '#ea4335', '#34a853', '#fbbc04', '#a142f4', '#24c1e0'];
   const list = () => { try { const l = JSON.parse(localStorage.getItem('bx-profiles') || 'null'); if (Array.isArray(l) && l.length) return l; } catch (e) {} return [{ id: 1, name: t('You'), color: 0, pw: null }]; };
   const save = (l) => { try { localStorage.setItem('bx-profiles', JSON.stringify(l)); } catch (e) {} };
