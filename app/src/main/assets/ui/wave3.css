@@ -438,4 +438,6 @@
 .bi-logo .wm-letter { animation: none !important; }
 .bi-go { background: #1a73e8 !important; color: #fff !important; font-size: 16px !important; font-weight: 700 !important; height: 56px !important; padding: 0 34px !important; border-radius: 28px !important; }
 .bi-stage.dark .bi-go { background: #a8c7fa !important; color: #062e6f !important; }
-.bi-hand-svg path, .bi-point-svg path { fill: var(--bi-bg); } .bi-hand-svg path[fill=none], .bi-point-svg path[fill=none] { fill: none; }
+ 
+
+.bi-point svg { transform: rotate(32deg); transform-origin: 46.4% 98.8%; }

@@ -398,17 +398,38 @@ const BinkxIntro = (() => {
   const poly = (f) => `polygon(${Array.from({ length: N }, (_, i) => { const a = i / N * TAU, r = f(a) * 46; return `${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`; }).join(',')})`;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const FINGER = () => `<svg class="bi-finger" viewBox="0 0 60 240"><rect x="4" y="4" width="52" height="236" rx="26" fill="var(--bi-bg)" stroke="#9aa0a6" stroke-width="4"/></svg>`;
-  // line-art hands (grey outlines, filled with the backdrop so overlapping lines hide)
-  const PINCH_HAND = `<svg class="bi-hand-svg" viewBox="0 0 520 300" stroke="#8e9297" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path class="bh-palm" d="M300 60 C350 40 430 40 520 60 L520 250 C440 270 370 268 320 250 C300 238 292 220 296 200 Z"/>
-    <path class="bh-mid" d="M300 128 C276 124 262 140 270 156 C276 168 300 168 318 164"/><path class="bh-ring" d="M306 168 C284 166 274 182 284 196 C292 206 314 204 330 200"/>
-    <g class="bh-index"><path d="M330 66 L118 66 C92 66 80 82 80 98 C80 116 94 128 118 128 L312 128"/><path d="M96 82 C90 90 90 106 96 114" fill="none" stroke-width="4"/></g>
-    <g class="bh-thumb"><path d="M318 244 C280 250 230 252 190 250 C164 250 150 236 152 220 C154 204 168 194 190 194 L300 196"/><path d="M168 208 C162 214 162 228 168 234" fill="none" stroke-width="4"/></g>
+  // drawn hands, cel shaded: flat skin + one hard shadow band, nails and creases
+  const SK = { base: '#f3c7a6', shade: '#d99a7a', line: '#6b4434', nail: '#fbe4d6', crease: '#b77a60' };
+  let hid = 0;
+  const part = (d, { dx = -7, dy = -9, fill = SK.base, shade = SK.shade, extra = '' } = {}) => {
+    const id = 'bxh' + (++hid);
+    return `<defs><path id="${id}" d="${d}"/><clipPath id="${id}c"><use href="#${id}"/></clipPath></defs>
+      <use href="#${id}" fill="${shade}"/><g clip-path="url(#${id}c)"><use href="#${id}" fill="${fill}" transform="translate(${dx} ${dy})"/>${extra}</g>
+      <use href="#${id}" fill="none" stroke="${SK.line}" stroke-width="4" stroke-linejoin="round"/>`;
+  };
+  const crease = (d) => `<path d="${d}" fill="none" stroke="${SK.crease}" stroke-width="3" stroke-linecap="round"/>`;
+  const nail = (d) => part(d, { dx: -3, dy: -4, fill: SK.nail, shade: '#e9bfae' });
+  // pinch: hand from the right, index on top, thumb underneath; drawn closed (tips ~6 apart at x≈112, y≈167)
+  const PINCH_HAND = () => `<svg class="bi-hand-svg" viewBox="0 0 520 320" overflow="visible">
+    ${part('M300 70 C360 52 450 48 900 58 L900 300 C470 306 390 300 340 286 C300 272 282 240 286 200 C288 150 280 96 300 70 Z')}
+    ${part('M318 218 C298 220 276 228 276 244 C276 258 290 264 308 262 C320 260 330 256 338 250 Z', { extra: crease('M292 230 C288 240 290 252 296 258') })}
+    ${part('M306 176 C280 176 250 184 246 204 C242 222 258 234 282 232 C298 230 312 226 324 220 Z', { extra: crease('M266 186 C260 198 262 214 270 226') })}
+    ${part('M304 126 C268 124 236 134 228 156 C222 176 236 192 262 192 C282 192 300 186 316 180 Z', { extra: crease('M252 134 C244 148 244 170 254 186') })}
+    <g class="bh-index">${part('M332 84 C260 90 180 104 128 116 C104 121 92 136 96 152 C100 164 112 166 128 163 C190 152 260 146 320 142 Z',
+      { extra: crease('M206 106 C203 120 205 136 211 150') + crease('M158 113 C155 126 157 142 162 156') })}${nail('M104 128 C112 118 130 113 147 115 C149 124 141 132 125 136 C114 138 106 135 104 128 Z')}</g>
+    <g class="bh-thumb">${part('M342 236 C290 214 220 186 150 170 C122 164 104 172 102 188 C100 204 114 212 134 214 C200 222 260 250 318 290 C342 302 362 280 342 236 Z',
+      { extra: crease('M200 186 C195 199 195 213 200 224') })}${nail('M108 192 C110 182 122 177 137 180 C141 188 135 198 122 200 C114 201 108 198 108 192 Z')}</g>
   </svg>`;
-  const POINT_HAND = `<svg class="bi-point-svg" viewBox="0 0 220 420" stroke="#8e9297" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M40 0 L40 150 C40 190 60 214 92 222 L92 370 C92 396 104 412 122 412 C140 412 152 396 152 370 L152 230 C186 222 206 196 206 160 L206 0 Z"/>
-    <path d="M152 240 C170 236 182 226 184 212 M150 196 C176 196 190 180 190 162 M104 222 C108 236 120 242 134 240" fill="none"/>
-    <path d="M108 392 C104 384 104 372 108 364" fill="none" stroke-width="4"/>
+  // pointing: fist from above, index straight down, tip at (102, 414)
+  const POINT_HAND = () => `<svg class="bi-point-svg" viewBox="0 0 220 420" overflow="visible">
+    ${part('M30 -600 L190 -600 L192 120 C196 170 186 220 150 236 L70 236 C36 226 22 180 26 130 Z')}
+    ${part('M124 116 C154 112 186 118 192 138 C196 156 180 164 152 164 L124 164 Z', { extra: crease('M166 116 C160 130 160 150 166 164') })}
+    ${part('M124 162 C152 158 184 164 188 182 C192 200 176 208 150 208 L124 208 Z', { extra: crease('M162 160 C156 174 156 194 162 208') })}
+    ${part('M124 206 C148 202 172 208 174 222 C176 236 162 242 142 242 L124 240 Z')}
+    ${part('M66 196 C64 260 67 330 71 380 C73 404 89 415 103 415 C119 415 132 403 133 380 C135 330 133 260 129 196 Z',
+      { extra: crease('M76 290 C90 296 112 296 126 290') + crease('M78 336 C92 341 112 341 126 336') })}
+    ${nail('M84 372 C84 356 92 350 102 350 C114 350 121 358 121 372 C121 392 113 402 102 402 C92 402 84 394 84 372 Z')}
+    ${part('M28 116 C60 98 122 98 152 112 C166 120 160 140 142 143 C102 148 62 150 32 164 Z', { extra: crease('M118 104 C112 116 112 132 118 144') })}
   </svg>`;
   async function play(host, { wordmark, button = 'Get started', dark = false, onButton }) {
     const el = document.createElement('div');
@@ -465,34 +486,40 @@ const BinkxIntro = (() => {
       // 4. a hand comes in from the side and pinches it down to a little red dot (the size of the i's dot)
       const c0 = small.getBoundingClientRect(), cx = c0.left + c0.width / 2, cy = c0.top + c0.height / 2, R = c0.width / 2;
       const ir0 = iLetter.getBoundingClientRect(), dot = Math.max(10, ir0.width * 0.92), target = dot / c0.width;
-      fingers.innerHTML = `<div class="bi-hand">${PINCH_HAND}</div>`;
+      fingers.innerHTML = `<div class="bi-hand">${PINCH_HAND()}</div>`;
       const hand = fingers.querySelector('.bi-hand'), idx = hand.querySelector('.bh-index'), thb = hand.querySelector('.bh-thumb');
-      // in the svg the fingertips' gap is centred at x≈86, y≈160; place that on the shape
-      const S = Math.max(.55, (R * 2 + 80) / 140) * .62;
-      Object.assign(hand.style, { left: cx - 118 * S + 'px', top: cy - 160 * S + 'px', width: 520 * S + 'px', height: 300 * S + 'px' });
-      const gap = (R + 4) / S - 34; // open just around the shape
-      idx.style.transform = `translateY(${-gap + 28}px)`; thb.style.transform = `translateY(${gap - 28}px)`;
-      await hand.animate([{ transform: `translateX(${innerWidth}px)` }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
+      // gap between the tips (svg units) = 6 + 435·sin(a) when the index tilts up and the thumb down by a
+      const S = Math.max(.5, (R * 2 + 18) / 196);
+      Object.assign(hand.style, { top: cy - 167 * S + 'px', width: 520 * S + 'px', height: 320 * S + 'px' });
+      Object.assign(idx.style, { transformBox: 'view-box', transformOrigin: '320px 112px' });
+      Object.assign(thb.style, { transformBox: 'view-box', transformOrigin: '332px 262px' });
+      const angFor = (gpx) => Math.asin(Math.min(.95, Math.max(0, (gpx / S - 6) / 435))) * 180 / Math.PI;
+      const pose = (a, r = R) => { hand.style.left = cx - 104 * S - r * .8 + 'px'; idx.style.transform = `rotate(${a}deg)`; thb.style.transform = `rotate(${-a}deg)`; };
+      const a0 = angFor(R * 2 + 14), a1 = angFor(dot);
+      pose(a0);
+      await hand.animate([{ transform: `translateX(${innerWidth}px)` }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
       if (skipped) return;
-      const closed = (dot / 2 + 2) / S - 34;
-      idx.animate([{ transform: `translateY(${-gap + 28}px)` }, { transform: `translateY(${-closed + 28}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      thb.animate([{ transform: `translateY(${gap - 28}px)` }, { transform: `translateY(${closed - 28}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      small.animate([{ scale: '1' }, { scale: `${target * 1.25} ${target * .8}`, offset: .8 }, { scale: `${target}` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      small.animate([{}, { clipPath: poly(SH[6]), background: '#ea4335' }], { duration: 300, delay: 100, fill: 'forwards' });
-      await wait(520);
+      small.animate([{}, { clipPath: poly(SH[6]), background: '#ea4335' }], { duration: 300, delay: 120, fill: 'forwards' });
+      await new Promise((res) => { const t0 = performance.now(), D = 460;
+        const step = (now) => { if (skipped) return res(); const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, a = a0 + (a1 - a0) * e;
+          const g = (6 + 435 * Math.sin(a * Math.PI / 180)) * S; pose(a, Math.min(R, g / 2)); small.style.scale = k < 1 ? Math.min(1, (g - 2) / (R * 2)) : target;
+          k < 1 ? requestAnimationFrame(step) : res(); };
+        requestAnimationFrame(step); });
+      small.animate([{ scale: `${target}` }, { scale: `${target * 1.2} ${target * .82}` }, { scale: `${target}` }], { duration: 260, easing: 'cubic-bezier(.34,1.6,.64,1)' });
+      await wait(160);
       await hand.animate([{ transform: 'none' }, { transform: `translateX(${innerWidth}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished;
       if (skipped) return;
       // 5. the logo is there waiting (i without its dot) and a finger flicks the dot from above
       logo.classList.add('in');
       iLetter.style.clipPath = 'inset(34% 0 0 0)';
       letters.forEach((l, i) => l.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 40, fill: 'forwards', easing: 'cubic-bezier(.2,0,0,1)' }));
-      fingers.innerHTML = `<div class="bi-point">${POINT_HAND}</div>`;
-      const pt = fingers.querySelector('.bi-point'), P = 0.55;
-      Object.assign(pt.style, { width: 220 * P + 'px', height: 420 * P + 'px', left: cx - 122 * P + 'px' });
-      const tipY = cy - dot / 2 - 412 * P;
-      await pt.animate([{ transform: `translateY(${-500}px)` }, { transform: `translateY(${tipY}px)` }], { duration: 420, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
+      fingers.innerHTML = `<div class="bi-point">${POINT_HAND()}</div>`;
+      const pt = fingers.querySelector('.bi-point'), P = S * .82;
+      Object.assign(pt.style, { width: 220 * P + 'px', height: 420 * P + 'px', left: cx - 102 * P + 'px', top: '0px' });
+      const tipY = cy - dot / 2 - 415 * P;
+      await pt.animate([{ transform: `translateY(${-innerHeight}px)` }, { transform: `translateY(${tipY}px)` }], { duration: 420, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
       if (skipped) return;
-      pt.animate([{ transform: `translateY(${tipY}px)` }, { transform: `translateY(${tipY + 8}px)` }, { transform: `translateY(${-500}px)` }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      pt.animate([{ transform: `translateY(${tipY}px)` }, { transform: `translateY(${tipY + 8}px)` }, { transform: `translateY(${-innerHeight}px)` }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
       await wait(90);
       // 6. the dot drops onto the i and becomes its dot
       const s2 = small.getBoundingClientRect(), ir = iLetter.getBoundingClientRect();
