@@ -879,6 +879,7 @@ function closeTopOverlay() {
   if (overlay === 'prelock') return; // test builds stay locked until the code is entered
   if (overlay === 'profiles') return; // pick who's browsing first
   if (overlay === 'boot') return;
+  if (overlay === 'whatsnew') return;
   if (overlay === 'action') return closeActionCard();
   if (overlay === 'search') closeSearch();
   else if (overlay === 'switcher') closeSwitcher();
@@ -2134,3 +2135,6 @@ if (!settings.themeAnim) settings.themeAnim = 'burst';
 try { showOverlay('boot'); } catch (e) {}
 window.binkxBootDone = () => { try { hideOverlay('boot'); } catch (e) {} try { N.bootDone && N.bootDone(); } catch (e) {} };
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => BinkxBoot.done(), 200)));
+
+// v1.2: after an update, the intro plays with "See what's new"
+setTimeout(() => BinkxIntro.afterUpdate({ wordmark: wordmarkHtml(false), onShow: () => showOverlay('whatsnew'), onHide: () => hideOverlay('whatsnew') }), 1400);

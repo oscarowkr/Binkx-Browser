@@ -19,7 +19,7 @@ jobs:
       - name: Google font
         run: |
           python3 tools/fetch_font.py app/src/main/assets/ui/fonts
-          printf "window.BINKX_RELEASE = '%s';\n" "$(cat RELEASE_NAME)" > app/src/main/assets/ui/release.js
+          python3 tools/release_js.py app/src/main/assets/ui/release.js
       - name: Signing key (from repo secrets, never stored in the code)
         env:
           KS: ${{ secrets.BINKX_KEYSTORE_B64 }}
@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           python tools/fetch_font.py desktop/ui/fonts
-          printf "window.BINKX_RELEASE = '%s';\n" "$(cat RELEASE_NAME)" > desktop/ui/release.js
+          python tools/release_js.py desktop/ui/release.js
       - name: Build installer
         shell: bash
         working-directory: desktop

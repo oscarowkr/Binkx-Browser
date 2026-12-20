@@ -386,3 +386,32 @@
 @keyframes bsSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #bootSplash .bs-shape { animation-duration: 3s; } }
 #bootSplash .bs-win { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; }
+
+/* ---- intro ---- */
+.bi-stage { position: fixed; inset: 0; z-index: 2147482000; overflow: hidden; --bi-bg: #f8f9fc; background: radial-gradient(120% 80% at 50% 110%, #e8f0fe, transparent 60%), #f8f9fc; color: #1f1f1f; }
+.bi-stage.dark { --bi-bg: #17181c; background: radial-gradient(120% 80% at 50% 110%, #1d2a44, transparent 60%), #17181c; color: #e3e3e3; }
+.bi-world { position: absolute; inset: 0; will-change: transform; transition: opacity .3s; }
+.bi-shape { position: absolute; display: block; will-change: transform, clip-path; }
+.bi-shape.big { width: 220px; height: 220px; left: calc(50% - 110px); top: calc(62% - 110px); }
+.bi-shape.small { width: 74px; height: 74px; left: calc(50% + 30px); top: calc(62% - 110px - 66px); }
+.bi-fingers { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.bi-f { position: absolute; left: 0; top: 0; width: 80px; height: 260px; will-change: transform; transform-origin: 40px 0; }
+.bi-f svg { width: 80px; height: 260px; display: block; }
+.bi-logo { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); --wm-h: 76px; display: flex; align-items: flex-end; opacity: 0; transition: opacity .3s; z-index: 2; }
+.bi-logo.in { opacity: 1; }
+.bi-go { position: absolute; left: 50%; top: calc(62% + 90px); transform: translate(-50%, 20px) scale(.9); opacity: 0; pointer-events: none; height: 56px; padding: 0 34px; border: 0; border-radius: 28px;
+  background: #1a73e8; color: #fff; font: 700 16px/1 inherit; font-family: inherit; cursor: pointer; z-index: 4;
+  transition: opacity .4s, transform .6s cubic-bezier(.34,1.56,.64,1), border-radius .45s cubic-bezier(.34,1.4,.64,1); }
+.bi-go.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.bi-go:hover { border-radius: 18px; } .bi-go:active { transform: translate(-50%, 0) scale(.95); }
+.bi-skip { position: absolute; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); height: 38px; padding: 0 18px; border: 0; border-radius: 19px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font: inherit; font-weight: 600; z-index: 4; }
+.bi-news { display: grid; place-items: center; padding: 24px; }
+.bi-news-card { width: min(520px, 100%); max-height: 100%; overflow-y: auto; text-align: left; }
+.bi-news-chip { display: inline-block; padding: 6px 14px; border-radius: 14px; background: #d3e3fd; color: #041e49; font-weight: 700; font-size: 13px; }
+.bi-stage.dark .bi-news-chip, .bi-news.dark .bi-news-chip { background: #0842a0; color: #d3e3fd; }
+.bi-news-card h1 { font-size: 34px; letter-spacing: -.8px; margin: 12px 0 16px; }
+.bi-news-card ul { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-direction: column; gap: 10px; }
+.bi-news-card li { padding: 14px 16px; border-radius: 22px; background: color-mix(in srgb, currentColor 6%, transparent); font-size: 15px; line-height: 1.4; }
+.bi-news-card .bi-go { position: static; transform: none; width: 100%; }
+.bi-news-card .bi-go:active { transform: scale(.97); }
+.bi-hi { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); margin: 0; font-size: clamp(34px, 8vw, 56px); font-weight: 500; letter-spacing: -1px; opacity: 0; white-space: nowrap; }

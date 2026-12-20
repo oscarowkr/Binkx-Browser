@@ -13,3 +13,5 @@
 - 🔤 Fixed the name of another tab peeking out of the search bar
 - 🌀 A smooth new start-up: Google-style shapes spin while Binkx gets ready, then open up like a window straight into your browser
 - ⭕ Drag the side tabs right down to neat little round site icons
+- 👋 A brand-new welcome: playful Google shapes bounce, morph and get squeezed into the red dot of Binkx
+- 🆕 After every update, see exactly what's new on a friendly new page

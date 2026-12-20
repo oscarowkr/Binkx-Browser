@@ -376,25 +376,143 @@ function showPrivacy() {
 }
 
 /* ---------------- painted intro + setup ---------------- */
+
+/* ---------------- v1.2 intro: two Google shapes bounce and morph, one flies off, gets squeezed into a red ball,
+   is flicked down and lands as the "i" in Binkx. Plays on first run (Get started) and after updates (See what's new). ---------------- */
+const BinkxIntro = (() => {
+  const N = 40, TAU = Math.PI * 2;
+  const SH = [
+    (a) => 1 + 0.09 * Math.cos(8 * a), (a) => 1 + 0.14 * Math.cos(4 * a), (a) => 1 + 0.12 * Math.cos(12 * a),
+    (a) => 1 + 0.1 * Math.cos(5 * a), (a) => 1 / Math.sqrt(Math.cos(a) ** 2 + (Math.sin(a) / 0.7) ** 2) * 0.9, (a) => 1 + 0.07 * Math.cos(3 * a), () => 1];
+  const COL = ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#a142f4', '#24c1e0'];
+  const poly = (f) => `polygon(${Array.from({ length: N }, (_, i) => { const a = i / N * TAU, r = f(a) * 46; return `${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`; }).join(',')})`;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const FINGER = (rot) => `<svg class="bi-finger" viewBox="0 -2 80 262"><path d="M14 260 V28 a26 26 0 0 1 52 0 V260" fill="var(--bi-bg)" stroke="#9aa0a6" stroke-width="4" stroke-linecap="round"/><path d="M24 30 a16 16 0 0 1 32 0 v14 a6 6 0 0 1 -6 6 h-20 a6 6 0 0 1 -6 -6z" fill="none" stroke="#bdc1c6" stroke-width="3"/><path d="M18 120 h44 M18 190 h44" stroke="#c9ccd0" stroke-width="3" stroke-linecap="round"/></svg>`;
+  async function play(host, { wordmark, button = 'Get started', dark = false, onButton }) {
+    const el = document.createElement('div');
+    el.className = 'bi-stage' + (dark ? ' dark' : '');
+    el.innerHTML = `<div class="bi-world"><h1 class="bi-hi">${typeof t === 'function' ? t('Hi there') : 'Hi there'}</h1><i class="bi-shape big"></i><i class="bi-shape small"></i></div>
+      <div class="bi-fingers"></div><div class="bi-logo">${wordmark}</div>
+      <button class="bi-go">${button}</button><button class="bi-skip">${typeof t === 'function' ? t('Skip') : 'Skip'}</button>`;
+    host.appendChild(el);
+    const world = el.querySelector('.bi-world'), big = el.querySelector('.big'), small = el.querySelector('.small'), fingers = el.querySelector('.bi-fingers');
+    const logo = el.querySelector('.bi-logo'), go = el.querySelector('.bi-go');
+    const letters = [...logo.querySelectorAll('.wm-letter')], iLetter = letters[1];
+    let skipped = false;
+    const finish = () => new Promise((res) => {
+      go.classList.add('show');
+      go.onclick = () => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.04)' }], { duration: 380, fill: 'forwards' }).onfinish = () => { el.remove(); res(); onButton && onButton(); }; };
+    });
+    el.querySelector('.bi-skip').onclick = () => {
+      skipped = true; el.getAnimations({ subtree: true }).forEach((a) => a.finish && a.cancel());
+      world.style.opacity = '0'; fingers.innerHTML = ''; logo.classList.add('in'); letters.forEach((l) => (l.style.opacity = 1));
+      el.querySelector('.bi-skip').remove();
+    };
+    const morph = (node, i, d = 320) => node.animate([{}, { clipPath: poly(SH[i % SH.length]), background: COL[i % COL.length] }], { duration: d, easing: 'cubic-bezier(.34,1.5,.64,1)', fill: 'forwards' });
+    big.style.clipPath = poly(SH[0]); big.style.background = COL[0];
+    small.style.clipPath = poly(SH[1]); small.style.background = COL[1];
+    letters.forEach((l) => (l.style.opacity = 0));
+    const run = async () => {
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+      big.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+      el.querySelector('.bi-hi').animate([{ opacity: 0, transform: 'translate(-50%, 16px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 700, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' });
+      await wait(450);
+      // 1. the little shape bounces on the big one three times; every hit, both change colour and shape
+      for (let k = 0; k < 3 && !skipped; k++) {
+        await small.animate([{ transform: 'translate(0,-150px)' }, { transform: 'translate(0,0)' }], { duration: 380, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
+        if (skipped) return;
+        morph(small, k + 2); morph(big, k + 1);
+        big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06,.92)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+        await small.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(0,-150px)' }], { duration: 380, easing: 'cubic-bezier(0,.55,.45,1)', fill: 'forwards' }).finished;
+      }
+      if (skipped) return;
+      await small.animate([{ transform: 'translate(0,-150px)' }, { transform: 'translate(0,0)' }], { duration: 360, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
+      // 2. last hit: it flies off and the camera follows it
+      big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1,.86)' }, { transform: 'scale(1)' }], { duration: 360 });
+      const sr = small.getBoundingClientRect(), dx = innerWidth / 2 - (sr.left + sr.width / 2), dy = innerHeight * 0.38 - (sr.top + sr.height / 2);
+      small.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${innerWidth * 0.55}px, ${-innerHeight * 0.55}px) rotate(320deg)` }], { duration: 1100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+      await world.animate([{ transform: 'none' }, { transform: `translate(${dx - innerWidth * 0.55}px, ${dy + innerHeight * 0.55}px)` }], { duration: 1100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' }).finished;
+      if (skipped) return;
+      // pin the little shape in place on the screen (so squeezing/spinning never shifts it)
+      { const q = small.getBoundingClientRect(); small.getAnimations().forEach((x) => { try { x.commitStyles(); } catch (e) {} x.cancel(); });
+        el.appendChild(small); Object.assign(small.style, { left: q.left + 'px', top: q.top + 'px', transform: 'none', margin: 0 }); }
+      // 3. it becomes a spinner…
+      small.animate([{ rotate: '0deg' }, { rotate: '720deg' }], { duration: 1500, easing: 'cubic-bezier(.4,0,.2,1)' });
+      for (let k = 0; k < 4 && !skipped; k++) { morph(small, k + 3, 300); await wait(300); }
+      if (skipped) return;
+      // 4. …two grey outline fingers come in and squeeze it into a red ball
+      const c0 = small.getBoundingClientRect(), cx = c0.left + c0.width / 2, cy = c0.top + c0.height / 2, R = c0.width / 2;
+      fingers.innerHTML = `<div class="bi-f">${FINGER(0)}</div><div class="bi-f">${FINGER(0)}</div>`;
+      const [fl, fr] = fingers.querySelectorAll('.bi-f');
+      const at = (x, y, rot) => `translate(${x - 40}px, ${y}px) rotate(${rot}deg)`; // the fingertip sits at (x, y)
+      fl.animate([{ transform: at(-60, cy, 90) }, { transform: at(cx - R - 4, cy, 90) }], { duration: 620, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' });
+      await fr.animate([{ transform: at(innerWidth + 60, cy, -90) }, { transform: at(cx + R + 4, cy, -90) }], { duration: 620, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
+      if (skipped) return;
+      fl.animate([{ transform: at(cx - R - 4, cy, 90) }, { transform: at(cx - R * .55, cy, 90) }, { transform: at(cx - R + 2, cy, 90) }], { duration: 460, easing: 'ease-in-out', fill: 'forwards' });
+      fr.animate([{ transform: at(cx + R + 4, cy, -90) }, { transform: at(cx + R * .55, cy, -90) }, { transform: at(cx + R - 2, cy, -90) }], { duration: 460, easing: 'ease-in-out', fill: 'forwards' });
+      small.animate([{ scale: '1 1' }, { scale: '.62 1.18' }, { scale: '1 1' }], { duration: 560, easing: 'cubic-bezier(.34,1.5,.64,1)' });
+      small.animate([{}, { clipPath: poly(SH[6]), background: '#ea4335' }], { duration: 380, delay: 120, fill: 'forwards' });
+      await wait(620);
+      fl.animate([{ transform: at(cx - R + 2, cy, 90) }, { transform: at(-90, cy, 90) }], { duration: 480, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      await fr.animate([{ transform: at(cx + R - 2, cy, -90) }, { transform: at(innerWidth + 90, cy, -90) }], { duration: 480, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished;
+      if (skipped) return;
+      // 5. …the logo arrives and an index finger taps the ball from the top
+      logo.classList.add('in');
+      letters.forEach((l, i) => { if (l !== iLetter) l.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: i * 50, fill: 'forwards', easing: 'cubic-bezier(.2,0,0,1)' }); });
+      fingers.innerHTML = `<div class="bi-f">${FINGER(0)}</div>`;
+      const ft = fingers.querySelector('.bi-f');
+      await ft.animate([{ transform: at(cx, -300, 180) }, { transform: at(cx, cy - R - 2, 180) }], { duration: 560, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished;
+      if (skipped) return;
+      ft.animate([{ transform: at(cx, cy - R - 2, 180) }, { transform: at(cx, cy - R + 10, 180) }, { transform: at(cx, -320, 180) }], { duration: 720, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      small.animate([{ scale: '1 1' }, { scale: '1.15 .82' }, { scale: '1 1' }], { duration: 220 });
+      await wait(160);
+      // 6. …it shoots down, bumps into the logo and becomes the "i"
+      const s2 = small.getBoundingClientRect(), ir = iLetter.getBoundingClientRect();
+      const tx = ir.left + ir.width / 2 - (s2.left + s2.width / 2), ty = ir.top + ir.height * 0.55 - (s2.top + s2.height / 2), sc = Math.max(.35, ir.width / s2.width * 1.1);
+      await small.animate([{ translate: '0 0', scale: '1' }, { translate: `${tx}px ${ty}px`, scale: `${sc}` }], { duration: 480, easing: 'cubic-bezier(.55,0,1,.45)', fill: 'forwards' }).finished;
+      if (skipped) return;
+      logo.animate([{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-50%,-50%) translateY(10px) scale(1.03,.96)' }, { transform: 'translate(-50%,-50%)' }], { duration: 440, easing: 'cubic-bezier(.34,1.6,.64,1)' });
+      small.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
+      iLetter.animate([{ opacity: 0, transform: 'scaleY(.3)', transformOrigin: '50% 70%' }, { opacity: 1, transform: 'scaleY(1.12)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.34,1.4,.64,1)', fill: 'forwards' });
+      await wait(420);
+    };
+    await run().catch(() => {});
+    return finish();
+  }
+  // full "what's new" page after an update
+  function whatsNew(host, { name, notes, done }) {
+    const el = document.createElement('div');
+    el.className = 'bi-stage bi-news';
+    el.innerHTML = `<div class="bi-news-card"><span class="bi-news-chip">${name || ''}</span><h1>${typeof t === 'function' ? t('What’s new') : 'What’s new'}</h1>
+      <ul>${(notes || []).map((n) => `<li>${String(n).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</li>`).join('')}</ul>
+      <button class="bi-go show">${typeof t === 'function' ? t('Let’s go') : 'Let’s go'}</button></div>`;
+    host.appendChild(el);
+    el.querySelectorAll('li').forEach((li, i) => li.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 120 + i * 60, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'backwards' }));
+    el.querySelector('.bi-go').onclick = () => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 320, fill: 'forwards' }).onfinish = () => { el.remove(); done && done(); }; };
+  }
+  // after an update: play the intro, then "See what's new"
+  function afterUpdate({ wordmark, onShow, onHide }) {
+    let seen = ''; try { seen = localStorage.getItem('bx-seen-release') || ''; } catch (e) {}
+    const now = window.BINKX_RELEASE || '';
+    if (!now || seen === now) return false;
+    try { localStorage.setItem('bx-seen-release', now); } catch (e) {}
+    if (!seen) return false; // first ever launch: onboarding plays the intro instead
+    onShow && onShow();
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches || document.documentElement.classList.contains('dark');
+    play(document.body, { wordmark, dark, button: typeof t === 'function' ? t('See what’s new') : 'See what’s new' })
+      .then(() => whatsNew(document.body, { name: now, notes: window.BINKX_NOTES, done: onHide }));
+    return true;
+  }
+  return { play, whatsNew, afterUpdate };
+})();
+
 const BinkxSetup = (() => {
   let el, step = 0, steps = [], A = {};
   const h = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function intro() {
-    // a drop of paint falls onto each letter and fills it from the bottom up, then the logo shines (~7s)
-    el.innerHTML = `<div class="bx-intro"><div class="bx-paint">${A.wordmark()}</div><div class="bx-tag">${h(t('Welcome to Binkx'))}</div><button class="bx-skip">${h(t('Skip'))}</button></div>`;
-    [...el.querySelectorAll('.bx-paint .wm-letter')].forEach((l, i) => {
-      const slot = document.createElement('span');
-      slot.className = 'bx-slot';
-      slot.style.setProperty('--t', (0.7 + i * 0.75) + 's');
-      slot.style.setProperty('--c', getComputedStyle(l).getPropertyValue('--c') || l.style.getPropertyValue('--c'));
-      l.parentNode.insertBefore(slot, l);
-      slot.appendChild(l);
-      slot.insertAdjacentHTML('beforeend', '<i class="bx-drop"></i><i class="bx-ring"></i>');
-    });
-    let gone = false;
-    const go = () => { if (gone) return; gone = true; el.querySelector('.bx-intro').classList.add('out'); setTimeout(next, 600); };
-    el.querySelector('.bx-skip').onclick = go;
-    setTimeout(go, 7000);
+    el.innerHTML = '';
+    const dark = document.documentElement.classList.contains('dark') || matchMedia('(prefers-color-scheme: dark)').matches;
+    BinkxIntro.play(el, { wordmark: A.wordmark(), dark, button: t('Get started') }).then(() => next());
   }
   function card(title, sub, inner, opts = {}) {
     el.innerHTML = `<div class="bx-card ${opts.cls || ''}">
