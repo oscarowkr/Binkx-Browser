@@ -597,11 +597,12 @@ function paintTab(tab) {
   el.querySelector('.tab-title').textContent = tab.title;
 
   const icon = el.querySelector('.tab-icon');
-  const want = tab.loading ? 'loading' : tab.ghost && !tab.favicon ? 'ghost' : tab.favicon ? 'fav:' + tab.favicon : 'dot';
+  const want = tab.loading ? 'loading' : tab.ghost && !tab.favicon ? 'ghost' : tab.favicon ? 'fav:' + tab.favicon : (!tab.url || /^(about:|binkx:|file:.*\/ui\/)/.test(tab.url)) ? 'binkx' : 'dot';
   if (icon.dataset.state !== want) {
     icon.dataset.state = want;
     if (tab.loading) icon.innerHTML = `<svg class="loader" viewBox="0 0 100 100"><path d="${LOADER_PATH}"/></svg>`;
     else if (want === 'ghost') icon.innerHTML = '<svg class="ghost-ico"><use href="#i-ghost"/></svg>';
+    else if (want === 'binkx') icon.innerHTML = '<img class="bx-ico" src="../assets/icon.png" alt="">'; // new tabs wear the Binkx icon
     else if (tab.favicon) {
       icon.innerHTML = `<img alt="">`;
       const img = icon.querySelector('img');
