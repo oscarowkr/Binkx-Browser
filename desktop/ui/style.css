@@ -1232,3 +1232,17 @@ body.html-fullscreen #stage::after { display: none; }
 :root.vcollapsed .tab:hover { border-radius: 14px !important; }
 :root.vcollapsed #newTabBtn { width: 42px !important; height: 42px; border-radius: 50%; align-self: center; margin-right: 0; }
 :root.vcollapsed #vside { padding-left: 6px; padding-right: 6px; }
+
+/* v1.2 — side tabs: snap width instantly (no web page re-layout every frame = no lag); contents glide instead */
+:root.vtabs #app, :root.vtabs.vcollapsed #app { transition: none !important; }
+/* icon-only look: calm rounded squares, the open tab gets a tinted tile and a little colour bar */
+:root.vcollapsed .tab { width: 44px !important; flex: 0 0 40px !important; height: 40px !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; position: relative; }
+:root.vcollapsed .tab:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent) !important; border-radius: 14px !important; }
+:root.vcollapsed .tab.active { background: color-mix(in srgb, var(--tab-c, var(--primary)) 22%, transparent) !important; }
+:root.vcollapsed .tab.active::before { content: ""; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--tab-c, var(--primary)); }
+:root.vcollapsed .tab .tab-icon { width: 20px !important; height: 20px !important; }
+:root.vcollapsed #newTabBtn { width: 44px !important; height: 40px; border-radius: 14px; background: transparent !important; }
+:root.vcollapsed #newTabBtn:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent) !important; }
+:root.vcollapsed .tab .tab-icon { position: relative; z-index: 3; }
+:root.vcollapsed .tab::after { display: none !important; }
+:root.vcollapsed .tab.active::before { left: 0; top: 11px; bottom: 11px; width: 3px; z-index: 3; }

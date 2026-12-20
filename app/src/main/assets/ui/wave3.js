@@ -40,21 +40,30 @@ const BinkxBoot = (() => {
   function done() {
     if (finished || !el) return; finished = true;
     const wait = Math.max(0, 700 - (performance.now() - started)); // never flash by too quickly
-    setTimeout(() => {
+    setTimeout(async () => {
       clearInterval(timer);
-      const r = shape.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width * 0.44;
-      const f = SHAPES[shapeIdx % SHAPES.length], W = innerWidth, H = innerHeight;
-      const big = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / (R * 0.82) * 1.1;
-      const outer = `0px 0px,${W}px 0px,${W}px ${H}px,0px ${H}px,0px 0px`;
-      const hole = (s) => `polygon(evenodd,${outer},${poly(pts(f, cx, cy, R * s), 'px')})`;
-      shape.style.visibility = 'hidden';
-      // the shape turns into a window onto Binkx…
-      const a = el.animate([{ clipPath: hole(0.98) }, { clipPath: hole(1.25), offset: 0.25 }, { clipPath: hole(big) }], { duration: 820, easing: 'cubic-bezier(.55,0,.15,1)', fill: 'forwards' });
-      // …and Binkx zooms gently into place behind it
-      [...document.body.children].filter((c) => c !== el && !c.matches('script')).forEach((c) => {
-        try { c.animate([{ transform: 'scale(1.12)', filter: 'blur(4px)' }, { transform: 'none', filter: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,0,0,1)' }); } catch (e) {}
+      // 1. the spinning shape settles into a circle
+      const fill = getComputedStyle(shape).backgroundColor;
+      shape.getAnimations().forEach((x) => { if (!x.effect || !x.effect.getKeyframes().some((k) => k.transform)) x.cancel(); });
+      await shape.animate([{ clipPath: `polygon(${poly(pts(SHAPES[shapeIdx % SHAPES.length], 50, 50, 44))})`, background: fill },
+        { clipPath: `polygon(${poly(pts(() => 1, 50, 50, 44))})`, background: fill }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished.catch(() => {});
+      // 2. hand the screen back to Binkx underneath (on Android this lets the real page show)
+      try { window.binkxBootDone && window.binkxBootDone(); } catch (e) {}
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      // 3. the circle becomes a window: a see-through hole with the backdrop colour all around it, which grows to fill the screen
+      const r = shape.getBoundingClientRect(), d = r.width * 0.88, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const win = document.createElement('i');
+      win.className = 'bs-win';
+      Object.assign(win.style, { left: cx - d / 2 + 'px', top: cy - d / 2 + 'px', width: d + 'px', height: d + 'px', boxShadow: `0 0 0 ${Math.hypot(innerWidth, innerHeight) * 2}px ${el.style.background}` });
+      el.appendChild(win);
+      el.style.background = 'transparent';
+      shape.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.15)' }], { duration: 180, fill: 'forwards' });
+      const big = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * 2 / d + 0.5;
+      const a = win.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1)', offset: .22 }, { transform: `scale(${big})` }], { duration: 760, easing: 'cubic-bezier(.55,0,.15,1)', fill: 'forwards' });
+      if (!window.BinkxNative) [...document.body.children].filter((c) => c !== el && !c.matches('script')).forEach((c) => {
+        try { c.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 820, easing: 'cubic-bezier(.2,0,0,1)' }); } catch (e) {}
       });
-      a.onfinish = () => { el.remove(); document.documentElement.classList.remove('booting'); try { window.binkxBootDone && window.binkxBootDone(); } catch (e) {} };
+      a.onfinish = () => { el.remove(); document.documentElement.classList.remove('booting'); };
     }, wait);
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);

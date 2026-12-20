@@ -2369,7 +2369,7 @@ function applyTabsSide() {
       // drag it narrow enough and it snaps to just the site icons; drag back out to open it again
       const move = (ev) => {
         const small = ev.clientX < 120;
-        if (small !== !!settings.sideCollapsed) { settings.sideCollapsed = small; root.classList.toggle('vcollapsed', small); }
+        if (small !== !!settings.sideCollapsed) { settings.sideCollapsed = small; root.classList.toggle('vcollapsed', small); sideGlide(); }
         if (!small) { settings.sideW = Math.round(Math.min(380, Math.max(170, ev.clientX))); root.style.setProperty('--vtw', settings.sideW + 'px'); }
       };
       const up = () => { grip.removeEventListener('pointermove', move); root.classList.remove('vs-resizing'); saveSettings(); };
@@ -2389,6 +2389,7 @@ function toggleSideTabs() {
   if (settings.tabsSide !== 'side') return;
   settings.sideCollapsed = !settings.sideCollapsed; saveSettings();
   document.documentElement.classList.toggle('vcollapsed', settings.sideCollapsed);
+  sideGlide();
   $('#vsCollapse').title = settings.sideCollapsed ? 'Expand tabs (Ctrl+Shift+E)' : 'Collapse tabs (Ctrl+Shift+E)';
 }
 function paintSideCount() { const c = document.querySelector('#vside .vs-count'); if (c) c.textContent = `${tabs.filter((t) => !t.ghost).length} tabs`; }
@@ -2403,3 +2404,10 @@ setTimeout(() => BinkxProfiles.gate(), 300);
 if (!settings.themeAnim) settings.themeAnim = 'burst';
 
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => BinkxBoot.done(), 200)));
+
+// the sidebar snaps to its new width in one go (cheap), and its tabs glide in so it still feels smooth
+function sideGlide() {
+  if (!MOTION_SCALE) return;
+  const items = [...document.querySelectorAll('#vside .tab, #vside #newTabBtn, #vside .vs-head')];
+  items.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateX(-10px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: dur(300), delay: Math.min(i, 8) * 18, easing: EASE_SPRING, fill: 'backwards' }));
+}

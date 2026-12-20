@@ -386,3 +386,4 @@
 #bootSplash .bs-shape { width: 64px; height: 64px; display: block; animation: bsSpin 1.4s linear infinite; will-change: transform, clip-path; }
 @keyframes bsSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #bootSplash .bs-shape { animation-duration: 3s; } }
+#bootSplash .bs-win { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; }
