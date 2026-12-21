@@ -521,10 +521,14 @@ function syncGlass(visible, tablet) {
   };
   glassRaf = requestAnimationFrame(tick);
 }
+function openSlimBar() {
+  if (isTablet() || overlay) return;
+  if (smartOn()) { smartPeek = true; haptic('soft'); clearTimeout(smartPeekT); smartPeekT = setTimeout(() => { smartPeek = false; syncUi(); }, 5000); }
+  if (barCollapsed) expandBar(); else syncUi();
+}
 // tapping the slim (scrolled) bar opens it back up instead of doing whatever's under your finger
 $('#bar').addEventListener('click', (e) => {
-  if (smartOn() && !smartPeek && !overlay) { e.stopPropagation(); e.preventDefault(); smartPeek = true; syncUi(); clearTimeout(smartPeekT); smartPeekT = setTimeout(() => { smartPeek = false; syncUi(); }, 5000); return; }
-  if (barCollapsed && !isTablet()) { e.stopPropagation(); e.preventDefault(); expandBar(); }
+  if ($('#bar').classList.contains('collapsed') && !$('#bar').dataset.held) { e.stopPropagation(); e.preventDefault(); openSlimBar(); }
 }, true);
 /* ---------- smart bar ----------
    If the website has its own fixed buttons along the bottom (nav bars, cookie banners, chat buttons…),
@@ -815,10 +819,12 @@ $('#bar').addEventListener('click', (e) => {
     return { list, i, prev: list[i - 1], next: list[i + 1] };
   };
   const peekLabel = (t) => t ? esc(barLabel(t) || (t.ghost ? 'Ghost tab' : 'New tab')) : '<span style="opacity:.6">New tab</span>';
+  let slimAtDown = false;
   pill.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.pill-reload')) return;
     sx = e.clientX; sy = e.clientY; dx = 0; mode = null; w = pill.offsetWidth;
     pill.classList.add('pressed');
+    slimAtDown = $('#bar').classList.contains('collapsed');
     const s = siblings();
     peekL.innerHTML = s.prev ? peekLabel(s.prev) : '';
     peekR.innerHTML = peekLabel(s.next); // swiping past the last tab makes a new one
@@ -843,7 +849,10 @@ $('#bar').addEventListener('click', (e) => {
     if (sx === null) return;
     sx = null;
     pill.classList.remove('pressed'); pill.bxPast = undefined;
-    if (mode !== 'swipe') { if (!mode) { haptic('tap'); openSearch(); } return; }
+    if (mode !== 'swipe') { if (mode) return;
+      if (slimAtDown) { openSlimBar(); return; }                          // slim bar: first tap only opens it back up
+      if ($('#bar').classList.contains('collapsed')) return;              // you just held it to tuck it away
+      haptic('tap'); openSearch(); return; }
     const s = siblings();
     const go = dx < -70 ? 'next' : dx > 70 && s.prev ? 'prev' : null;
     const anim = (el, to, d = 360) => el.animate([{ transform: el.style.transform || 'none' }, { transform: to }], { duration: dur(d), easing: EASE, fill: 'forwards' });
