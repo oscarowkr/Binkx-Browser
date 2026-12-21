@@ -116,7 +116,7 @@ const HUES = [
   { name: 'Orange', h: 24, s: 95 }
 ];
 const THEMES = [
-  { id: 'rainbow', name: 'Rainbow' },
+  { id: 'rainbow', name: 'Rainbow' }, { id: 'living', name: 'Living' },
   { id: 'aurora', name: 'Aurora', hues: [[160, 65], [195, 80], [265, 60], [140, 55]] },
   { id: 'candy', name: 'Candy', hues: [[330, 80], [280, 65], [350, 85], [300, 60]] },
   { id: 'sunrise', name: 'Sunrise', hues: [[18, 90], [40, 95], [350, 80], [28, 90]] },
@@ -130,7 +130,8 @@ const THEMES = [
   { id: 'graphite', name: 'Graphite', h: 220, s: 8 }
 ];
 // swatch look for a theme (used by settings + onboarding)
-const themeSwatchBg = (t) => t.id === 'rainbow' ? 'conic-gradient(#4285f4, #ea4335, #fbbc04, #34a853, #4285f4)'
+const themeSwatchBg = (t) => t.id === 'living' ? 'radial-gradient(circle at 30% 28%, #ffd23f, transparent 52%), radial-gradient(circle at 76% 34%, #ff4da6, transparent 55%), radial-gradient(circle at 55% 82%, #24c1e0, #7b5cf0 75%)'
+  : t.id === 'rainbow' ? 'conic-gradient(#4285f4, #ea4335, #fbbc04, #34a853, #4285f4)'
   : t.hues ? `conic-gradient(${t.hues.map(([h, s]) => hsl(h, s, 55)).join(', ')}, ${hsl(t.hues[0][0], t.hues[0][1], 55)})`
   : `linear-gradient(135deg, ${hsl(t.h, t.s, 45)} 50%, ${hsl(t.h, 90, 85)} 50%)`;
 
@@ -206,10 +207,11 @@ function applyTheme(h, s) {
   r.setProperty('--outline-variant', t.outlineVariant);
 }
 function themeHue(tab) {
+  if (settings.theme === 'living') return (tab && BinkxLiving.hue(tab)) || (tab ? HUES[tab.hue] : HUES[0]);
   if (settings.theme === 'rainbow') return tab ? HUES[tab.hue] : HUES[0];
   const mt = THEMES.find((t) => t.id === settings.theme);
   if (mt && mt.hues) { const [h, s] = mt.hues[(tab ? tab.hue : 0) % mt.hues.length]; return { h, s }; }
-  return THEMES.find((t) => t.id === settings.theme) || THEMES[1];
+  return THEMES.find((t) => t.id === settings.theme) || THEMES.find((t) => t.id === 'eden');
 }
 const THEME_VARS = ['--primary', '--on-primary', '--primary-container', '--on-primary-container', '--secondary-container', '--tertiary', '--tertiary-container',
   '--surface', '--surface-dim', '--surface-container', '--surface-container-high', '--surface-container-highest', '--on-surface', '--on-surface-variant', '--outline', '--outline-variant'];
@@ -238,7 +240,7 @@ const ENGINES = {
   ecosia: { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=' }
 };
 const settings = Object.assign({
-  uiStyle: 'solid', trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, 
+  trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, 
   name: '',
   theme: 'rainbow',
   mode: 'system',
@@ -429,7 +431,7 @@ function createTab(url = null, { background = false, after = null, ghost = false
   return tab;
 }
 function paintNextColour() {
-  const hs = settings.theme === 'rainbow' ? HUES[hueCursor % HUES.length] : themeHue();
+  const hs = settings.theme === 'rainbow' || settings.theme === 'living' ? HUES[hueCursor % HUES.length] : themeHue();
   $('#newTabBtn').style.setProperty('--next-c', tones(hs.h, hs.s).primary);
 }
 
@@ -586,7 +588,7 @@ function layoutViews(tab) {
 function paintTab(tab) {
   const el = tab.el;
   if (!el) return;
-  const hs = settings.theme === 'rainbow' ? HUES[tab.hue] : themeHue();
+  const hs = settings.theme === 'living' ? themeHue(tab) : settings.theme === 'rainbow' ? HUES[tab.hue] : themeHue();
   const t = tab.ghost ? { primary: '#9b7ae8', container: '#3b2a5c', onContainer: '#efe6ff' } : tones(hs.h, hs.s);
   el.classList.toggle('ghost', !!tab.ghost);
   el.style.setProperty('--tab-c', t.primary);
@@ -758,7 +760,7 @@ function loadIn(tab, url) {
 function wireWebview(tab, wv) {
   const isActive = () => tab.id === activeId;
   wv.addEventListener('dom-ready', () => {
-    tab.ready = true;
+    tab.ready = true; BinkxRemix.apply(tab);
     if (settings.adblock && settings.adblockStrict) { try { wv.insertCSS(ADS_CSS); } catch (e) {} }
     if (tab.zoom) guest(tab, (w) => w.setZoomLevel(tab.zoom));
     if (isActive()) updateChrome();
@@ -768,14 +770,15 @@ function wireWebview(tab, wv) {
     if (isActive()) updateChrome();
   });
   wv.addEventListener('did-stop-loading', () => {
-    tab.loading = false; paintTab(tab);
+    tab.loading = false; paintTab(tab); BinkxRemix.apply(tab); BinkxLiving.sample(tab);
     if (typeof BinkxTranslate !== 'undefined') BinkxTranslate.auto(tab.id);
     if (isActive()) updateChrome();
     saveSession();
   });
   wv.addEventListener('did-navigate', (e) => {
     if (typeof BinkxTranslate !== 'undefined') BinkxTranslate.onNavigate(tab.id);
-    tab.url = e.url; tab.error = null;
+    BinkxRemix.onNavigate(tab.id);
+    tab.url = e.url; tab.error = null; BinkxRemix.apply(tab); if (settings.theme === 'living') refreshTheme();
     if (!tab.ghost) addHistory(e.url, tab.title);
     if (isActive()) updateChrome();
     saveSession();
@@ -1356,6 +1359,7 @@ function renderTray(filter = '') {
     BinkxTranslate.settingsCard(langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderTray(); }));
     body.prepend(body.lastElementChild);
     { const top = body.querySelector('[data-top]'); if (top) body.prepend(top); } // account + profiles always on top
+    BinkxRemix.card(body);
     resetCard(body, () => api.factoryReset());
     legalCard(body, ' through Electron');
     settingsNav(body, body.scrollHeight > body.clientHeight || getComputedStyle(body).overflowY !== 'visible' ? body : body.parentElement); }
@@ -1429,7 +1433,7 @@ function renderSettings(body) {
   BinkxProfiles.card(ac); ac.dataset.top = '1';
 
   // Look & feel
-  const look = section('Look & feel', 'Rainbow gives every tab its own colour, and Binkx repaints itself to match the tab you’re on.');
+  const look = section('Look & feel', 'Rainbow gives every tab its own colour, and Binkx repaints itself to match the tab you’re on. Living takes on the colours of the site itself.');
   const sw = document.createElement('div');
   sw.className = 'swatches';
   THEMES.forEach((t) => {
@@ -1438,7 +1442,7 @@ function renderSettings(body) {
     const bg = themeSwatchBg(t);
     w.innerHTML = `<button class="swatch ${settings.theme === t.id ? 'sel' : ''}" style="background:${bg}" title="${esc(t.name)}"></button><div class="swatch-label">${esc(t.name)}</div>`;
     w.querySelector('button').onclick = () => {
-      settings.theme = t.id; saveSettings(); refreshTheme();
+      settings.theme = t.id; saveSettings(); refreshTheme(); { const x = activeTab(); if (x) BinkxLiving.sample(x); }
       sw.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('sel', x === w.querySelector('button')));
     };
     sw.appendChild(w);
@@ -1448,7 +1452,6 @@ function renderSettings(body) {
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
-  segRow(look, 'Interface style', 'uiStyle', [['solid', 'Solid'], ['blur', 'Blur']], applyLook);
   switchRow(look, 'compact', 'Compact mode', 'Slimmer tabs and toolbar', applyLook);
   switchRow(look, 'showClaude', 'Show AI button', 'Your pinned AI, one click away in the toolbar', applyLook);
   aiCard(body, settings, () => { saveSettings(); renderAIButton(); toast(`${pinnedAI(settings).name} is your AI`); });
@@ -1550,7 +1553,7 @@ const ZOOM_STEPS = [-1.2239, -0.5779, 0, 0.5228, 1.2239]; // ≈ 80%, 90%, 100%,
 function applyLook() {
   const root = document.documentElement;
   root.classList.toggle('compact', !!settings.compact);
-  root.classList.toggle('ui-blur', settings.uiStyle === 'blur');
+  root.classList.add('ui-blur');
   $('#homeBtn').hidden = !settings.showHome;
   $('#claudeBtn').hidden = !settings.showClaude;
   renderBookmarkBar();
@@ -1722,6 +1725,7 @@ function openMenu() {
     'sep',
     'zoom',
     ['search', 'Find in page', 'Ctrl+F', openFind],
+    ['remix', 'Remix this site', '', () => BinkxRemix.start()],
     ['fullscreen', 'Full screen', 'F11', () => api.fullscreen()],
     'sep',
     ['settings', 'Settings', 'Ctrl+,', () => openTray('settings')]

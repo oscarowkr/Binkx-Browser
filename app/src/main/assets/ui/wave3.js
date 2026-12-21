@@ -981,10 +981,10 @@ const BinkxTranslate = (() => {
   // native round trips (Android); Windows uses the webview + main process directly
   window.bxNativeDone = (d) => { const f = calls[d.cb]; if (f) { delete calls[d.cb]; f(d); } };
   const nat = () => window.BinkxNative;
-  function evalPage(js) {
-    if (window.bloom) { const tab = typeof activeTab === 'function' && activeTab(); if (!tab || !tab.wv) return Promise.resolve(null); try { return tab.wv.executeJavaScript(js, false).catch(() => null); } catch (e) { return Promise.resolve(null); } }
+  function evalPage(js, on) {
+    if (window.bloom) { const tab = on || (typeof activeTab === 'function' && activeTab()); if (!tab || !tab.wv) return Promise.resolve(null); try { return tab.wv.executeJavaScript(js, false).catch(() => null); } catch (e) { return Promise.resolve(null); } }
     return new Promise((res) => { const cb = 'e' + (++seq); calls[cb] = (d) => { try { res(JSON.parse(d.result)); } catch (e) { res(null); } };
-      nat().evalTab(activeId, js, cb); setTimeout(() => calls[cb] && (delete calls[cb], res(null)), 15000); });
+      nat().evalTab(on ? on.id : activeId, js, cb); setTimeout(() => calls[cb] && (delete calls[cb], res(null)), 15000); });
   }
   function post(url, body) {
     if (window.bloom) return window.bloom.httpPost(url, body).then((r) => r || '');
@@ -1153,7 +1153,7 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, () => clearTimeout(holdT), true));
   setTimeout(() => { held = false; }, 0);
   function closeSheet() { const s = document.querySelector('.bxt-sheet .bxt-scrim'); if (s) { s.click(); return true; } return false; }
-  return { COLLECT, APPLY, key, auto, sync, settingsCard, open, closeSheet, translate, original, refreshKey, onNavigate: (id) => { delete state[id]; refreshKey(); } };
+  return { evalPage, COLLECT, APPLY, key, auto, sync, settingsCard, open, closeSheet, translate, original, refreshKey, onNavigate: (id) => { delete state[id]; refreshKey(); } };
 })();
 
 /* Google sign-in: read the name / email / picture out of the ID token (lived in the old Binkx Link file) */
@@ -1185,9 +1185,26 @@ window.parseIdToken = (jwt) => {
    ['About Binkx', 'Acerca de Binkx', 'À propos de Binkx', 'Über Binkx', 'Informazioni su Binkx', 'Sobre o Binkx', '关于 Binkx', 'حول Binkx'],
    ['Version, updates, legal', 'Versión, actualizaciones, legal', 'Version, mises à jour, mentions légales', 'Version, Updates, Rechtliches', 'Versione, aggiornamenti, note legali', 'Versão, atualizações, legal', '版本、更新、法律信息', 'الإصدار والتحديثات والقانونية'],
    ['Search settings', 'Buscar en ajustes', 'Rechercher dans les paramètres', 'Einstellungen durchsuchen', 'Cerca nelle impostazioni', 'Pesquisar definições', '搜索设置', 'البحث في الإعدادات'],
-   ['Interface style', 'Estilo de la interfaz', 'Style de l’interface', 'Oberflächenstil', 'Stile interfaccia', 'Estilo da interface', '界面风格', 'نمط الواجهة'],
-   ['Solid', 'Sólido', 'Opaque', 'Deckend', 'Solido', 'Sólido', '纯色', 'صلب'],
-   ['Blur', 'Desenfoque', 'Flou', 'Unscharf', 'Sfocato', 'Desfoque', '模糊', 'ضبابي'],
+   ['Remix this site', 'Rediseñar este sitio', 'Remixer ce site', 'Diese Seite umgestalten', 'Remixa questo sito', 'Remisturar este site', '改造此网站', 'أعد تصميم هذا الموقع'],
+   ['Tap anything on the page', 'Toca cualquier cosa de la página', 'Touchez un élément de la page', 'Tippe auf etwas auf der Seite', 'Tocca qualcosa nella pagina', 'Toca em algo na página', '点按页面上的任意内容', 'اضغط على أي شيء في الصفحة'],
+   ['Make it yours', 'Hazlo tuyo', 'À votre goût', 'Mach es zu deinem', 'Rendilo tuo', 'Põe ao teu gosto', '随心打造', 'اجعله على ذوقك'],
+   ['Whole page', 'Toda la página', 'Page entière', 'Ganze Seite', 'Tutta la pagina', 'Página toda', '整个页面', 'الصفحة كاملة'],
+   ['Remove', 'Quitar', 'Retirer', 'Entfernen', 'Rimuovi', 'Remover', '移除', 'إزالة'],
+   ['Colour', 'Color', 'Couleur', 'Farbe', 'Colore', 'Cor', '颜色', 'اللون'],
+   ['Text', 'Texto', 'Texte', 'Text', 'Testo', 'Texto', '文字', 'النص'],
+   ['Font', 'Fuente', 'Police', 'Schrift', 'Carattere', 'Letra', '字体', 'الخط'],
+   ['Size', 'Tamaño', 'Taille', 'Größe', 'Misura', 'Tamanho', '大小', 'الحجم'],
+   ['Rounder', 'Redondear', 'Arrondir', 'Runder', 'Arrotonda', 'Arredondar', '圆角', 'تدوير'],
+   ['Bigger area', 'Zona mayor', 'Plus large', 'Größerer Bereich', 'Area più ampia', 'Área maior', '扩大范围', 'منطقة أكبر'],
+   ['All like this', 'Todos iguales', 'Tous pareils', 'Alle davon', 'Tutti simili', 'Todos iguais', '所有同类', 'كل المشابه'],
+   ['Undo', 'Deshacer', 'Annuler', 'Rückgängig', 'Annulla', 'Anular', '撤销', 'تراجع'],
+   ['Start over', 'Empezar de nuevo', 'Recommencer', 'Neu anfangen', 'Ricomincia', 'Recomeçar', '重新开始', 'ابدأ من جديد'],
+   ['Done', 'Listo', 'Terminé', 'Fertig', 'Fine', 'Concluído', '完成', 'تم'],
+   ['Remix saved', 'Cambios guardados', 'Remix enregistré', 'Remix gespeichert', 'Remix salvato', 'Remix guardado', '改造已保存', 'تم حفظ التصميم'],
+   ['Open a website first, then remix it', 'Abre primero un sitio web', 'Ouvrez d’abord un site', 'Öffne zuerst eine Website', 'Apri prima un sito', 'Abre primeiro um site', '请先打开一个网站', 'افتح موقعًا أولاً'],
+   ['Remixes', 'Rediseños', 'Remix', 'Remixes', 'Remix', 'Remixes', '改造', 'التصاميم'],
+   ['Sites you’ve changed. Switch one off to see the original.', 'Sitios que has cambiado. Desactiva uno para ver el original.', 'Sites modifiés. Désactivez-en un pour voir l’original.', 'Geänderte Seiten. Schalte eine aus, um das Original zu sehen.', 'Siti che hai modificato. Disattivane uno per vedere l’originale.', 'Sites que alteraste. Desliga um para ver o original.', '你改造过的网站。关闭即可查看原版。', 'المواقع التي غيّرتها. أوقف أحدها لرؤية الأصل.'],
+   ['Living', 'Vivo', 'Vivant', 'Lebendig', 'Vivo', 'Vivo', '随站变色', 'حيّ'],
    ['Vibration', 'Vibración', 'Vibration', 'Vibration', 'Vibrazione', 'Vibração', '振动', 'الاهتزاز'],
    ['Little taps you can feel as you use Binkx', 'Pequeños toques al usar Binkx', 'De petites vibrations quand vous utilisez Binkx', 'Kleine spürbare Impulse beim Benutzen', 'Piccole vibrazioni mentre usi Binkx', 'Pequenos toques ao usar o Binkx', '使用 Binkx 时的轻微触感', 'نبضات خفيفة أثناء استخدام Binkx']
   ].forEach(([en, ...v]) => v.forEach((x, i) => { (DICT[L[i]] = DICT[L[i]] || {})[en] = x; }));

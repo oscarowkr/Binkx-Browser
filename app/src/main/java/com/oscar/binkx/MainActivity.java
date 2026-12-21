@@ -368,7 +368,7 @@ public class MainActivity extends Activity {
 
     private int px(int dp) { return Math.round(dp * density); }
 
-    /** Holds the websites. In Blur UI it also draws frosted glass exactly where Binkx's bar floats:
+    /** Holds the websites. It also draws frosted glass exactly where Binkx's bar floats:
      *  the page is recorded once, then a blurred copy of it is drawn inside each bar's outline. */
     @android.annotation.TargetApi(31)
     private class PageHost extends FrameLayout {
@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
                 page.setUseCompositingLayer(true, null); // the page is drawn once and reused
                 android.graphics.ColorMatrix m = new android.graphics.ColorMatrix(); m.setSaturation(1.5f);
                 frost = android.graphics.RenderEffect.createColorFilterEffect(new android.graphics.ColorMatrixColorFilter(m),
-                        android.graphics.RenderEffect.createBlurEffect(px(18), px(18), android.graphics.Shader.TileMode.CLAMP));
+                        android.graphics.RenderEffect.createBlurEffect(px(22), px(22), android.graphics.Shader.TileMode.CLAMP));
             }
             page.setPosition(0, 0, w, h);
             android.graphics.RecordingCanvas rc = page.beginRecording(w, h);
@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
     }
     private float pageBlur = 0;
     private android.animation.ValueAnimator pageBlurAnim;
-    /** Blur UI: the whole page softly goes out of focus behind menus, settings and search */
+    /** The whole page softly goes out of focus behind menus, settings and search */
     @android.annotation.TargetApi(31)
     private void setPageBlurred(boolean on) {
         if (Build.VERSION.SDK_INT < 31) return;
@@ -432,7 +432,7 @@ public class MainActivity extends Activity {
         pageBlurAnim.setDuration(on ? 280 : 220);
         pageBlurAnim.addUpdateListener(a -> {
             pageBlur = (float) a.getAnimatedValue();
-            float r = pageBlur * px(16);
+            float r = pageBlur * px(12);
             pageHost.setRenderEffect(r < 1 ? null : android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP));
         });
         pageBlurAnim.start();
@@ -769,6 +769,10 @@ public class MainActivity extends Activity {
             try { ((java.io.OutputStream) o[0]).close(); } catch (Exception ignored) { }
             try { if (o[1] != null) getContentResolver().delete((Uri) o[1], null, null); else if (o[2] != null) ((java.io.File) o[2]).delete(); } catch (Exception ignored) { }
         }
+        /** Remix: {site: script}. Runs before a page draws, and only on that site */
+        @JavascriptInterface public void setRemix(String json) {
+            main.post(() -> { try { remixes = new JSONObject(json); } catch (Exception e) { return; } for (WebView w : tabs.values()) hookRemix(w); });
+        }
         @JavascriptInterface public boolean canBlur() { return Build.VERSION.SDK_INT >= 31; }
         /** frosted glass pieces, in dp: "l,t,r,b,leftRadius,rightRadius;…" */
         @JavascriptInterface public void setGlass(String spec) {
@@ -1075,6 +1079,20 @@ public class MainActivity extends Activity {
     private WebView createPage(int id) { return createPage(id, false); }
 
     @android.annotation.SuppressLint("RequiresFeature")
+    private JSONObject remixes = new JSONObject();
+    private final java.util.WeakHashMap<WebView, java.util.List<androidx.webkit.ScriptHandler>> remixHooks = new java.util.WeakHashMap<>();
+    private void hookRemix(WebView w) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return; // still applied once the page has loaded
+        java.util.List<androidx.webkit.ScriptHandler> old = remixHooks.remove(w);
+        if (old != null) for (androidx.webkit.ScriptHandler s : old) { try { s.remove(); } catch (Exception ignored) { } }
+        java.util.List<androidx.webkit.ScriptHandler> now = new ArrayList<>();
+        for (java.util.Iterator<String> it = remixes.keys(); it.hasNext(); ) {
+            String h = it.next();
+            java.util.Set<String> where = new java.util.HashSet<>(java.util.Arrays.asList("https://" + h, "https://www." + h, "http://" + h, "http://www." + h));
+            try { now.add(androidx.webkit.WebViewCompat.addDocumentStartJavaScript(w, remixes.optString(h), where)); } catch (Exception ignored) { /* odd address */ }
+        }
+        remixHooks.put(w, now);
+    }
     private WebView createPage(int id, boolean ghost) {
         WebView existing = tabs.get(id);
         if (existing != null) return existing;
@@ -1162,6 +1180,7 @@ public class MainActivity extends Activity {
         w.setVisibility(View.GONE);
         pageHost.addView(w, new FrameLayout.LayoutParams(MATCH, MATCH));
         tabs.put(id, w);
+        hookRemix(w);
         return w;
     }
 

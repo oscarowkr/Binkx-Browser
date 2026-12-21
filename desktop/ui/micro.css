@@ -125,3 +125,8 @@
 .hub-ic .hg { width: 24px; height: 24px; fill: currentColor; transition: transform .45s var(--spring); }
 .hub-row:active .hs, :root.hov .hub-row:hover .hs { transform: rotate(60deg) scale(1.06); }
 .hub-row:active .hg, :root.hov .hub-row:hover .hg { transform: scale(1.14); }
+
+/* colours melt into each other when you change site, tab or theme */
+:root.melt:not(.theme-swapping):not(.no-motion) { transition: --primary .7s ease, --on-primary .7s ease, --primary-container .7s ease, --on-primary-container .7s ease, --secondary-container .7s ease, --tertiary .7s ease, --tertiary-container .7s ease, --surface .7s ease, --surface-dim .7s ease, --surface-container .7s ease, --surface-container-high .7s ease, --surface-container-highest .7s ease, --on-surface .7s ease, --on-surface-variant .7s ease, --outline .7s ease, --outline-variant .7s ease; }
+.rx-row { display: flex; align-items: center; gap: 4px; } .rx-row .switch-row { flex: 1; min-width: 0; }
+.rx-del { flex: none; width: 38px; height: 38px; border: 0; border-radius: 19px; display: grid; place-items: center; background: none; color: var(--on-surface-variant); cursor: pointer; } .rx-del svg { width: 18px; height: 18px; } .rx-del:active { background: var(--surface-container-high); }

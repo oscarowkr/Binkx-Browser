@@ -99,7 +99,7 @@ const HUES = [
   { h: 328, s: 80 }, { h: 266, s: 72 }, { h: 178, s: 70 }, { h: 24, s: 95 }
 ];
 const THEMES = [
-  { id: 'rainbow', name: 'Rainbow' },
+  { id: 'rainbow', name: 'Rainbow' }, { id: 'living', name: 'Living' },
   { id: 'aurora', name: 'Aurora', hues: [[160, 65], [195, 80], [265, 60], [140, 55]] },
   { id: 'candy', name: 'Candy', hues: [[330, 80], [280, 65], [350, 85], [300, 60]] },
   { id: 'sunrise', name: 'Sunrise', hues: [[18, 90], [40, 95], [350, 80], [28, 90]] },
@@ -113,7 +113,8 @@ const THEMES = [
   { id: 'graphite', name: 'Graphite', h: 220, s: 8 }
 ];
 // swatch look for a theme (used by settings + onboarding)
-const themeSwatchBg = (t) => t.id === 'rainbow' ? 'conic-gradient(#4285f4, #ea4335, #fbbc04, #34a853, #4285f4)'
+const themeSwatchBg = (t) => t.id === 'living' ? 'radial-gradient(circle at 30% 28%, #ffd23f, transparent 52%), radial-gradient(circle at 76% 34%, #ff4da6, transparent 55%), radial-gradient(circle at 55% 82%, #24c1e0, #7b5cf0 75%)'
+  : t.id === 'rainbow' ? 'conic-gradient(#4285f4, #ea4335, #fbbc04, #34a853, #4285f4)'
   : t.hues ? `conic-gradient(${t.hues.map(([h, s]) => hsl(h, s, 55)).join(', ')}, ${hsl(t.hues[0][0], t.hues[0][1], 55)})`
   : `linear-gradient(135deg, ${hsl(t.h, t.s, 45)} 50%, ${hsl(t.h, 90, 85)} 50%)`;
 let isDark = false;
@@ -172,12 +173,13 @@ function applyTheme() {
   document.documentElement.style.setProperty('--next-c', tones(next.h, next.s).primary);
 }
 function themeHue(tab) {
+  if (settings.theme === 'living') return (tab && BinkxLiving.hue(tab)) || (tab ? HUES[tab.hue] : HUES[0]);
   if (settings.theme === 'rainbow') return tab ? HUES[tab.hue] : HUES[0];
   const mt = THEMES.find((t) => t.id === settings.theme);
   if (mt && mt.hues) { const [h, s] = mt.hues[(tab ? tab.hue : 0) % mt.hues.length]; return { h, s }; }
-  return THEMES.find((t) => t.id === settings.theme) || THEMES[1];
+  return THEMES.find((t) => t.id === settings.theme) || THEMES.find((t) => t.id === 'eden');
 }
-function tabTones(tab) { const hs = settings.theme === 'rainbow' ? HUES[tab.hue] : themeHue(); return tones(hs.h, hs.s); }
+function tabTones(tab) { const hs = themeHue(tab); return tones(hs.h, hs.s); }
 
 /* ---------------- settings + data ---------------- */
 const ENGINES = {
@@ -192,7 +194,7 @@ const DEFAULT_SHORTCUTS = [
   { name: 'Wikipedia', url: 'https://en.m.wikipedia.org' }, { name: 'BBC', url: 'https://www.bbc.co.uk' }, { name: 'Claude', url: 'https://claude.ai' }
 ];
 const settings = Object.assign({
-  uiStyle: 'solid', haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
+  haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
   showClaude: true, ntpGreeting: true, ntpShortcuts: true, startup: 'continue', desktop: false, adblock: false, textSize: '100', darkPages: true
 }, store.get('settings', {}));
 if (settings.motion === 'subtle') settings.motion = 'bouncy'; // old mode folded into the single smooth style
@@ -350,6 +352,7 @@ window.fromNative = (ev, d) => {
     case 'loading':
       if (!tab) return;
       if (typeof BinkxTranslate !== 'undefined') d.on ? BinkxTranslate.onNavigate(tab.id) : BinkxTranslate.auto(tab.id);
+      if (d.on) BinkxRemix.onNavigate(tab.id); else { BinkxRemix.apply(tab); BinkxLiving.sample(tab); }
       tab.loading = d.on;
       if (d.on) { tab.error = null; tab.progress = Math.max(tab.progress, 8); }
       else tab.progress = 100;
@@ -414,6 +417,7 @@ window.fromNative = (ev, d) => {
 /* ---------------- back button / gesture ---------------- */
 function handleBack() {
   if (typeof BinkxTranslate !== 'undefined' && BinkxTranslate.closeSheet()) return;
+  if (BinkxRemix.back()) return;
   if (overlay) { closeTopOverlay(); return; }
   const tab = activeTab();
   if (!tab) return N.exitApp();
@@ -424,7 +428,7 @@ function handleBack() {
 }
 function backAvailable() {
   const tab = activeTab();
-  return !!overlay || !!(tab && ((tab.url && tab.canBack) || tab.opener || (tab.url && tab.fromNtp)));
+  return !!overlay || BinkxRemix.on || !!(tab && ((tab.url && tab.canBack) || tab.opener || (tab.url && tab.fromNtp)));
 }
 
 /* =========================================================
@@ -451,7 +455,9 @@ function syncUi() {
   $('#bar').classList.toggle('smart', smartOn() && !overlay);
   $('#bar').classList.toggle('collapsed', collapsed);
   $('#bar').classList.toggle('page', visible);
-  const barH = tablet ? BAR_TABLET : collapsed ? BAR_MINI : BAR_FULL;
+  const remixing = visible && !overlay && BinkxRemix.on; // the remix tools take the bar's place
+  document.documentElement.classList.toggle('remixing', remixing);
+  const barH = tablet ? BAR_TABLET : remixing ? 0 : collapsed ? BAR_MINI : BAR_FULL;
   document.documentElement.style.setProperty('--bar-h', barH + 'px');
   const nEl = $('#notifs');
   const notifH = nEl.childElementCount ? nEl.getBoundingClientRect().height + 16 : 0;
@@ -466,7 +472,7 @@ function syncUi() {
   $('#bar').style.setProperty('--slim-w', slimW + 'px');
   if (N.setTouchSpan) {
     const half = collapsed && !notifH ? slimW / 2 + 6 : 0;
-    const span = half ? [Math.floor(innerWidth / 2 - half), Math.ceil(innerWidth / 2 + half)] : [-1, -1];
+    const span = remixing && !tablet ? [0, 0] : half ? [Math.floor(innerWidth / 2 - half), Math.ceil(innerWidth / 2 + half)] : [-1, -1];
     if (span.join() !== lastSpan) { lastSpan = span.join(); N.setTouchSpan(span[0], span[1]); }
   }
   const imm = visible && !tablet; // the page keeps its full-screen size even while a menu or panel is open
@@ -486,14 +492,14 @@ function syncUi() {
   N.setBackEnabled(backAvailable());
   syncGlass(visible, tablet);
 }
-/* ---------- Blur UI ----------
+/* ---------- frosted glass ----------
    Websites live in their own layer, so Android draws the frosted glass: we tell it where the bar is, every frame while it's moving. */
-const blurOn = () => settings.uiStyle === 'blur';
+const blurOn = () => document.documentElement.classList.contains('ui-blur') && !document.documentElement.classList.contains('no-frost');
 let glassRaf = 0, glassUntil = 0, lastGlass = '', lastPageBlur = false;
 function applyUiStyle() {
   const root = document.documentElement, can = !N.canBlur || N.canBlur();
-  root.classList.toggle('ui-blur', blurOn());
-  root.classList.toggle('no-frost', blurOn() && !can); // older phones can't blur websites: stay nearly solid over them
+  root.classList.add('ui-blur');
+  root.classList.toggle('no-frost', !can || (typeof LOW_END !== 'undefined' && !!LOW_END)); // older or slower phones stay nearly solid over websites
   syncUi();
 }
 function glassSpec() {
@@ -510,7 +516,7 @@ function syncGlass(visible, tablet) {
   if (!N.setGlass) return;
   const pb = blurOn() && visible && ['sheet', 'panel', 'action', 'search'].includes(overlay);
   if (pb !== lastPageBlur) { lastPageBlur = pb; N.setPageBlur(pb); }
-  const want = blurOn() && visible && !tablet && !overlay;
+  const want = blurOn() && visible && !tablet && !overlay && !BinkxRemix.on;
   if (!want) { cancelAnimationFrame(glassRaf); glassRaf = 0; if (lastGlass) { lastGlass = ''; N.setGlass(''); } return; }
   glassUntil = performance.now() + 750;
   if (glassRaf) return;
@@ -1413,7 +1419,8 @@ async function openSheet() {
     ['history', 'History', () => openPanel('history')],
     ['download', 'Downloads', () => openPanel('downloads')],
     ['desktop', 'Desktop site', null, 'desktop'],
-    ['settings', 'Settings', () => openPanel('settings')]
+    ['settings', 'Settings', () => openPanel('settings')],
+    ['remix', 'Remix this site', () => BinkxRemix.start()]
   ];
   // v1.1 menu: a slim icon toolbar, a compact account chip, two big tiles for new tabs, then a calm list
   const avatar = account ? (account.picture ? `<img src="${esc(account.picture)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc(account.name[0])}</span>`) : `<span><svg><use href="#i-person"/></svg></span>`;
@@ -1422,7 +1429,7 @@ async function openSheet() {
     <div class="mx-bar">${q.map(([ic, l, dis], i) => `<button class="mx-q ${ic === 'star' ? 'on' : ''}" data-q="${i}" ${dis ? 'disabled' : ''} aria-label="${esc(l)}" title="${esc(l)}"><svg><use href="#i-${ic}"/></svg></button>`).join('')}</div>
     <button class="mx-acct" data-acct><span class="mx-av">${avatar}</span><span class="mx-who"><b>${esc(account ? account.name : 'Sign in')}</b><small>${esc(account ? (account.email || '') : 'Use your Google account')}</small></span></button>
     <div class="mx-tiles"><button class="m-item mx-tile" data-m="0"><svg><use href="#i-newtab"/></svg><span>New tab</span></button><button class="m-item mx-tile ghost" data-m="1"><svg><use href="#i-ghost"/></svg><span>Ghost tab</span></button></div>
-    <div class="mx-list">${[2, 3, 4, 5].map(row).join('')}<i class="mx-div"></i>${[6, 7].map(row).join('')}</div>
+    <div class="mx-list">${[2, 3, 4, 5].map(row).join('')}<i class="mx-div"></i>${(page ? [8, 6, 7] : [6, 7]).map(row).join('')}</div>
   </div>`;
   body.querySelector('[data-acct]').onclick = () => { if (!account) { signIn(); closeSheet(); return; } closeSheet().then(() => openPanel('settings', 'account')); };
   body.querySelectorAll('[data-q]').forEach((b, i) => {
@@ -1676,6 +1683,7 @@ function renderPanel() {
     BinkxTranslate.settingsCard(langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderPanel(); }));
     body.prepend(body.lastElementChild); // language first
     { const top = body.querySelector('[data-top]'); if (top) body.prepend(top); } // account + profiles always on top
+    BinkxRemix.card(body);
     resetCard(body, () => { N.factoryReset(); return true; });
     legalCard(body, ' through Android System WebView');
     settingsNav(body, body);
@@ -1727,7 +1735,7 @@ function renderSettings(body) {
   you.insertAdjacentHTML('beforeend', `<input class="set-input" maxlength="24" value="${esc(settings.name)}" placeholder="Your name for the new tab page">`);
   you.querySelector('input').addEventListener('input', (e) => { settings.name = e.target.value.trim(); saveSettings(); });
 
-  const look = section('Look & feel', 'Rainbow gives every tab its own colour.');
+  const look = section('Look & feel', 'Rainbow gives every tab its own colour. Living takes on the colours of the site you’re on.');
   const sw = document.createElement('div');
   sw.className = 'swatches';
   THEMES.forEach((t) => {
@@ -1736,7 +1744,7 @@ function renderSettings(body) {
     const bg = themeSwatchBg(t);
     w.innerHTML = `<button class="swatch ${settings.theme === t.id ? 'sel' : ''}" style="background:${bg}" aria-label="${esc(t.name)}"></button><div class="swatch-label">${esc(t.name)}</div>`;
     w.querySelector('button').onclick = () => {
-      settings.theme = t.id; saveSettings(); applyTheme(); render();
+      settings.theme = t.id; saveSettings(); applyTheme(); render(); tabs.forEach((x) => x.id === activeId && BinkxLiving.sample(x));
       sw.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('sel', x === w.querySelector('button')));
     };
     sw.appendChild(w);
@@ -1745,7 +1753,6 @@ function renderSettings(body) {
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
-  segRow(look, 'Interface style', 'uiStyle', [['solid', 'Solid'], ['blur', 'Blur']], () => applyUiStyle());
   switchRow(look, 'haptics', 'Vibration', 'Little taps you can feel as you use Binkx');
 
   const ntp = section('New tab page');
@@ -2170,7 +2177,7 @@ function onUpdateInfo(d) {
 setInterval(() => checkUpdate(false), 4 * 3600e3);
 
 (function start() {
-  applyMotion(settings.motion); applyUiStyle();
+  applyMotion(settings.motion); applyUiStyle(); BinkxRemix.push();
   isDark = settings.mode === 'dark' || (settings.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', isDark);
   document.documentElement.classList.toggle('tablet', isTablet());
