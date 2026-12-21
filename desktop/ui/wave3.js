@@ -1066,6 +1066,8 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
     const id = activeId; if (id == null) return;
     state[id] = lang; refreshKey();
     const light = !document.documentElement.classList.contains('dark');
+    const hw = (ms) => { try { if (!window.bloom && nat() && nat().hapticWave) nat().hapticWave(ms); } catch (e) {} };
+    const t0 = Date.now(); hw(1500); // wave washing in
     let raw = await evalPage('window.__bxLight=' + light + ';' + COLLECT); let texts = [];
     try { texts = typeof raw === 'string' ? JSON.parse(raw) : raw || []; } catch (e) {}
     if (raw == null) { toast(tt('Couldn’t reach this page') + ' (eval)'); delete state[id]; refreshKey(); return; }
@@ -1080,6 +1082,7 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
       lastErr = ''; const out = await batch(c, lang);
       if (first && !out.some((x) => typeof x === 'string')) { evalPage(STOP_FX); toast(tt('Translation failed') + (lastErr ? ' (' + lastErr + ')' : '')); delete state[id]; refreshKey(); return; }
       const full = Array(at).fill(null).concat(out);
+      if (first) setTimeout(() => hw(2100), Math.max(0, 1500 - (Date.now() - t0))); // wave sweeping away
       await evalPage(APPLY(full, first)); first = false; at += c.length;
     }
   }

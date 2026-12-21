@@ -763,6 +763,30 @@ public class MainActivity extends Activity {
                 ui.performHapticFeedback(c);
             });
         }
+        /** a soft rolling "wave" of haptics that swells and fades over ms (translate wave) */
+        @JavascriptInterface public void hapticWave(int ms) {
+            main.post(() -> {
+                try {
+                    android.os.Vibrator v = Build.VERSION.SDK_INT >= 31
+                            ? ((android.os.VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+                            : (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                    if (v == null || !v.hasVibrator()) return;
+                    int n = Math.max(6, ms / 70);
+                    if (Build.VERSION.SDK_INT >= 30 && v.areAllPrimitivesSupported(android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK)) {
+                        android.os.VibrationEffect.Composition c = android.os.VibrationEffect.startComposition();
+                        for (int i = 0; i < n; i++) {
+                            float s = (float) Math.sin(Math.PI * (i + .5) / n); // swell up then fade away
+                            c.addPrimitive(android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK, .15f + .7f * s * s, i == 0 ? 0 : ms / n - 8);
+                        }
+                        v.vibrate(c.compose());
+                    } else if (Build.VERSION.SDK_INT >= 26 && v.hasAmplitudeControl()) {
+                        long[] t = new long[n]; int[] a = new int[n];
+                        for (int i = 0; i < n; i++) { t[i] = ms / n; double s = Math.sin(Math.PI * (i + .5) / n); a[i] = (int) (10 + 70 * s * s); }
+                        v.vibrate(android.os.VibrationEffect.createWaveform(t, a, -1));
+                    }
+                } catch (Exception ignored) { }
+            });
+        }
         @JavascriptInterface public void bootDone() { main.post(() -> pageHost.setVisibility(View.VISIBLE)); }
         @JavascriptInterface public void setProfile(int n) { pageProfile = n > 1 ? "binkx-p" + n : null; }
         @JavascriptInterface public void showTab(int id) { main.post(() -> showPage(id)); }
