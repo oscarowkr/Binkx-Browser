@@ -1,5 +1,10 @@
 /* Binkx site. Rules: flat colour tiles, colour glow only behind the hero, real blur on the bar, everything springs */
 @view-transition{navigation:auto}
+/* moving between pages: the bar stays put, the page slides the way the tab went */
+::view-transition-group(bar){animation:none;z-index:5}::view-transition-old(bar){display:none}::view-transition-new(bar){animation:none}
+::view-transition-old(root){animation:vo .22s cubic-bezier(.4,0,1,1) both}::view-transition-new(root){animation:vn .6s cubic-bezier(.3,1.25,.5,1) both}
+@keyframes vo{to{opacity:0;transform:translateX(calc(var(--dir,1)*-70px)) scale(.985)}}@keyframes vn{from{opacity:0;transform:translateX(calc(var(--dir,1)*110px)) scale(.985)}35%{opacity:1}}
+html.back{--dir:-1}html.moved .doc,html.moved .st .card,html.moved .hero>:not(.sky){animation:none!important}
 @property --acc{syntax:"<color>";inherits:true;initial-value:#1a73e8}
 @property --glow{syntax:"<color>";inherits:true;initial-value:#ffd2bd}
 :root{color-scheme:light dark;--spring:cubic-bezier(.34,1.45,.64,1);--soft:cubic-bezier(.2,.8,.2,1);
@@ -14,10 +19,10 @@ a{color:var(--p)}h1,h2,h3,p{margin:0}button{font:inherit;color:inherit;border:0;
 .wrap{max-width:1160px;margin:0 auto;padding:16px 20px 48px}
 /* the bar: frosted, with a pill that slides to the page you point at */
 .top{position:sticky;top:12px;z-index:20;display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;margin:0 auto;padding:7px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 30px rgba(20,20,60,.1),inset 0 0 0 1px var(--line);view-transition-name:bar}
-.top>img{width:38px;height:38px;margin-left:3px;transition:rotate .8s var(--spring)}.top:hover>img{rotate:60deg}.top>b{display:none}
+.top>img{width:38px;height:38px;margin-left:3px}.top>b{display:none}
 .top nav{position:relative;display:flex;gap:2px}.top nav a{position:relative;z-index:1;padding:9px 17px;border-radius:22px;color:var(--t);text-decoration:none;font-weight:600;font-size:14.5px;transition:color .25s,scale .35s var(--spring)}
 .top nav a:active{scale:.93}.top nav a.on{background:var(--pc);color:var(--on-pc)}.top nav.js a.on{background:none}.top nav.js a.at{color:var(--on-pc)}
-.top nav i{position:absolute;top:0;left:0;height:100%;border-radius:22px;background:var(--pc);transition:transform .5s var(--spring),width .5s var(--spring)}
+.top nav i{position:absolute;top:0;left:0;height:100%;border-radius:22px;background:var(--pc)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;height:60px;padding:0 28px;border-radius:30px;font-weight:700;font-size:17px;text-decoration:none;transition:border-radius .45s var(--spring),scale .35s var(--spring),background-color .5s}
 .btn:active{scale:.94;border-radius:16px}.btn svg{width:23px;height:23px;fill:currentColor;transition:rotate .6s var(--spring),scale .6s var(--spring)}
 @media(hover:hover){.btn:hover{border-radius:20px}.btn:hover svg{rotate:-10deg;scale:1.18}}

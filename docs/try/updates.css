@@ -1,0 +1,41 @@
+/* compact update card — the update gate and the after-update "what's new" page share it (Windows + Android) */
+.ux-gate { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: hidden; user-select: none;
+  padding: calc(16px + var(--st, 0px)) 16px calc(16px + var(--sb, 0px));
+  background: var(--surface-dim, #eeeaf5); color: var(--on-surface, #1b1b1f); font-family: var(--font); }
+.ux-gate.ux-news { z-index: 10001; }
+.ug-glow i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .35; animation: ugFloat 14s ease-in-out infinite alternate; }
+.ug-glow i:nth-child(1) { width: 70vmax; height: 70vmax; left: -30vmax; top: -35vmax; background: #4285f4; }
+.ug-glow i:nth-child(2) { width: 60vmax; height: 60vmax; right: -30vmax; top: -10vmax; background: #ea4335; opacity: .22; animation-delay: -5s; }
+.ug-glow i:nth-child(3) { width: 70vmax; height: 70vmax; left: 10vmax; bottom: -45vmax; background: #34a853; opacity: .25; animation-delay: -9s; }
+@keyframes ugFloat { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
+.ux-card { position: relative; width: min(420px, 100%); max-height: min(720px, 100%); display: flex; flex-direction: column;
+  border-radius: 34px; background: var(--surface, #fff); box-shadow: 0 2px 6px rgba(0,0,0,.06), 0 24px 60px rgba(20,20,60,.18); overflow: hidden; }
+.ux-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 26px 22px 12px; flex: none; }
+.ux-gate .ug-logo { --wm-h: 38px; height: 38px; display: flex; align-items: flex-end; }
+.ux-gate .ug-logo .wm-letter { height: var(--wm-h) !important; width: calc(var(--w) * var(--wm-h)) !important; }
+.ux-chip { font-size: 12.5px; font-weight: 700; letter-spacing: .3px; padding: 5px 12px; border-radius: 999px; white-space: pre;
+  background: var(--primary-container, #dce4ff); color: var(--on-primary-container, #001a41); }
+.ux-title { margin: 4px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.4px; }
+.ux-sub { margin: 0; font-size: 13.5px; color: var(--on-surface-variant, #46464f); }
+.ux-skip { position: absolute; top: 14px; right: 14px; z-index: 2; border: 0; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--surface-container, #f3f0fa); color: var(--on-surface-variant, #46464f); font: 600 13px var(--font); }
+.ux-list { list-style: none; margin: 0; padding: 4px 16px 8px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 2px; }
+.ux-list.more-up { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px); mask-image: linear-gradient(to bottom, transparent, #000 18px); }
+.ux-list.more-down { -webkit-mask-image: linear-gradient(to top, transparent, #000 22px); mask-image: linear-gradient(to top, transparent, #000 22px); }
+.ux-list.more-up.more-down { -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 22px), transparent); }
+.ux-list li { display: flex; align-items: center; gap: 12px; padding: 6px 4px; min-width: 0; }
+.ux-ic { flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-size: 17px; background: var(--tint); }
+:root.dark .ux-ic { background: color-mix(in srgb, var(--tint) 16%, transparent); }
+.ux-t { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ux-foot { flex: none; padding: 10px 18px 18px; }
+.ux-gate .ug-btn { position: relative; overflow: hidden; width: 100%; height: 56px; border: 0; border-radius: 28px; cursor: pointer;
+  background: var(--primary, #3b6ef5); color: var(--on-primary, #fff); font: 700 17px var(--font); letter-spacing: .2px;
+  transition: border-radius .45s cubic-bezier(.34,1.3,.64,1), transform .3s cubic-bezier(.34,1.3,.64,1); }
+.ux-gate .ug-btn:active { transform: scale(.96); border-radius: 18px; }
+.ux-gate.busy .ug-btn { border-radius: 18px; cursor: default; }
+.ug-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: rgba(255,255,255,.22); transition: transform .3s cubic-bezier(.2,0,0,1); }
+.ug-label { position: relative; }
+.ux-gate .ug-hint { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; text-align: center; color: var(--on-surface-variant, #46464f); }
+.ux-gate .ug-hint:empty { display: none; }
+.ug-hint a { color: var(--primary, #3b6ef5); font-weight: 600; }
