@@ -1292,24 +1292,23 @@ $('#swDone').onclick = () => closeSwitcher();
 let swList = !!store.get('swList', false);
 function paintSwView() { $('#swGrid').classList.toggle('list', swList); $('#swView').classList.toggle('on', swList); $('#swView').setAttribute('aria-label', swList ? 'Grid view' : 'List view'); }
 paintSwView();
-$('#swView').onclick = () => {
-  haptic('tap');
-  const grid = $('#swGrid'), cards = [...grid.children].filter((c) => c.classList.contains('card'));
-  const vis = (r) => r.bottom > -40 && r.top < innerHeight + 40;
-  const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
-  const act = cards.find((c) => c.classList.contains('active'));
-  swList = !swList; store.set('swList', swList); paintSwView();
-  if (act) act.scrollIntoView({ block: 'center' });
+let swBusy = false;
+$('#swView').onclick = async () => {
+  if (swBusy) return; swBusy = true; haptic('tap');
+  const grid = $('#swGrid');
+  const shown = () => [...grid.children].filter((c) => { const r = c.getBoundingClientRect(); return r.bottom > -20 && r.top < innerHeight + 20; });
   $('#swView').animate([{ transform: 'scale(1)' }, { transform: 'scale(.82) rotate(-12deg)', offset: .35 }, { transform: 'scale(1.08) rotate(4deg)', offset: .7 }, { transform: 'none' }], { duration: dur(480), easing: 'ease-out' });
-  let n = 0;
-  cards.forEach((c) => {
-    const a = before.get(c), b = c.getBoundingClientRect();
-    if (!vis(a) && !vis(b)) return;
-    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
-    c.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, transformOrigin: '0 0', borderRadius: '28px' },
-      { transform: 'none', transformOrigin: '0 0' }], { duration: dur(520), delay: Math.min(n++, 10) * 18, easing: 'cubic-bezier(.34,1.25,.64,1)' });
-    [...c.children].forEach((k) => k.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], { duration: dur(420), delay: Math.min(n, 10) * 18 }));
-  });
+  // mode A: everything swipes up and fades away
+  const out = shown();
+  await Promise.all(out.map((c, i) => c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-48px)', opacity: 0 }],
+    { duration: dur(220), delay: Math.min(i, 8) * 22, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.catch(() => {})));
+  swList = !swList; store.set('swList', swList); paintSwView();
+  out.forEach((c) => c.getAnimations().forEach((x) => x.cancel()));
+  const act = grid.querySelector('.card.active'); if (act) act.scrollIntoView({ block: 'center' });
+  // mode B: drops back down with a little bounce
+  shown().forEach((c, i) => c.animate([{ transform: 'translateY(-56px)', opacity: 0 }, { transform: 'translateY(6px)', opacity: 1, offset: .65 }, { transform: 'translateY(-2px)', offset: .85 }, { transform: 'none', opacity: 1 }],
+    { duration: dur(520), delay: Math.min(i, 10) * 30, easing: 'cubic-bezier(.2,0,.2,1)', fill: 'backwards' }));
+  setTimeout(() => { swBusy = false; }, dur(520) + 300);
 };
 $('#segTabs').onclick = () => { if (switcherGhost) { haptic('tick'); switcherGhost = false; renderSwitcher(); } };
 $('#segGhost').onclick = () => { if (!switcherGhost) { haptic('tick'); switcherGhost = true; renderSwitcher(); } };
