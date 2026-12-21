@@ -1,0 +1,35 @@
+name: Active user snapshot
+# Saves the anonymous counters once a day, so the stats page can work out "today", "yesterday" and "this month".
+# The counters are tiny files on an old release: never put them on a new one, testers are offered the newest release.
+on:
+  schedule: [{ cron: '4 0 * * *' }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/count.yml']
+permissions:
+  contents: write
+concurrency: count
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v1.10.1
+    steps:
+      - run: |
+          have=$(gh release view "$TAG" --json assets -q '.assets[].name')
+          for k in day month; do for p in android windows; do
+            f="binkx-$k-$p.txt"
+            if ! grep -qx "$f" <<< "$have"; then echo ok > "$f"; gh release upload "$TAG" "$f"; fi
+          done; done
+          gh release view "$TAG" --json assets -q '[.assets[]|select(.name|startswith("binkx-"))|{key:(.name|ltrimstr("binkx-")|rtrimstr(".txt")|gsub("-";"_")),value:.downloadCount}]|from_entries' > now.json
+          git init -q data && cd data
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
+          if git fetch -q --depth 1 origin stats-data; then git checkout -q -b stats-data FETCH_HEAD; else git checkout -q --orphan stats-data; echo '[]' > active.json; fi
+          d=$(date -u +%F)
+          jq -c --arg d "$d" --slurpfile n ../now.json 'if any(.[]; .date==$d) then . else . + [{date:$d}+$n[0]] end' active.json > a && mv a active.json
+          cat active.json; git add active.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Snapshot $d" || exit 0
+          git push -q origin stats-data

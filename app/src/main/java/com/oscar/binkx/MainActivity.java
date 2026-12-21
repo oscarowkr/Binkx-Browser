@@ -684,6 +684,18 @@ public class MainActivity extends Activity {
             });
         }
         /** -> event "update" {current, version, apk, notes, newer} (or {offline:true}) */
+        /** anonymous active count: GitHub counts downloads of these tiny files (nothing else is sent) */
+        @JavascriptInterface public void countActive(String kind) {
+            if (!"day".equals(kind) && !"month".equals(kind)) return;
+            new Thread(() -> {
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://github.com/oscarowkr/Binkx-Browser/releases/download/v1.10.1/binkx-" + kind + "-android.txt").openConnection();
+                    c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setUseCaches(false);
+                    try (java.io.InputStream in = c.getInputStream()) { while (in.read() >= 0) { } }
+                    c.disconnect();
+                } catch (Exception ignored) { }
+            }).start();
+        }
         @JavascriptInterface public void setTester(boolean on) { getSharedPreferences("binkx", MODE_PRIVATE).edit().putBoolean("tester", on).apply(); Updates.tester = on; }
         @JavascriptInterface public boolean isTester() { return getSharedPreferences("binkx", MODE_PRIVATE).getBoolean("tester", false); }
         @JavascriptInterface public void checkUpdate() {

@@ -268,6 +268,7 @@ const settings = Object.assign({
   ntpShortcuts: true,
   ntpGlow: true,
   suggestions: true,
+  countMe: true,
   defaultZoom: 0,
   confirmClose: true,
   // these ones are also used by the main process
@@ -1518,6 +1519,7 @@ function renderSettings(body) {
   }).catch(() => {});
   switchRow(pr, 'adblockStrict', 'Advanced blocking', 'Also hides ad boxes and sponsored bits left on the page');
   switchRow(pr, 'blockPopups', 'Block pop-up windows', 'Some “Sign in with…” buttons need pop-ups');
+  switchRow(pr, 'countMe', 'Count me as an active user', 'One anonymous tick a day. Never what you browse');
   switchRow(pr, 'dnt', 'Ask sites not to track me', 'Sends “Do Not Track” — sites can ignore it');
   switchRow(pr, 'clearOnExit', 'Clear history & cookies when I quit', 'You’ll be signed out of sites each time');
   const cl = document.createElement('div');

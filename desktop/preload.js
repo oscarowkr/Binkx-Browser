@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('bloom', {
   ghCheck: () => ipcRenderer.invoke('gh:check'),
   appVersion: () => ipcRenderer.invoke('app:version'),
   httpPost: (u, b) => ipcRenderer.invoke('net:post', u, b),
+  countActive: (kind) => ipcRenderer.invoke('count:active', kind),
   ghTester: (on) => ipcRenderer.invoke('gh:tester', on),
   ghInstall: (url) => ipcRenderer.invoke('gh:install', url),
   onGhState: on('gh:state'),

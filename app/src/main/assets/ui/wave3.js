@@ -356,11 +356,12 @@ function legalCard(body, extra = '') {
 }
 
 /* ---------------- privacy policy (shown in setup, and from Settings) ---------------- */
-const PRIVACY_POLICY = `<h2>Binkx Browse — Privacy Policy</h2><p class="pp-date">Last updated 13 December 2026 · Made by OWKR</p>
-<h3>The short version</h3><ul><li>Your history, bookmarks, tabs and settings stay on your device.</li><li>Binkx has no ads, doesn’t track you and never sells your data.</li><li>Some features talk to other services (listed below) only so they can work.</li></ul>
+const PRIVACY_POLICY = `<h2>Binkx Browse — Privacy Policy</h2><p class="pp-date">Last updated 21 December 2026 · Made by OWKR</p>
+<h3>The short version</h3><ul><li>Your history, bookmarks, tabs and settings stay on your device.</li><li>Binkx has no ads, never sells your data and never tracks what you browse.</li><li>Binkx counts how many devices use it each day, without knowing who they are. You can turn this off.</li><li>Some features talk to other services (listed below) only so they can work.</li></ul>
 <h3>What stays on your device</h3><p>Browsing history, bookmarks, open tabs, shortcuts, downloads and your settings are saved only on the device you’re using. Ghost tabs save nothing and are wiped when you close them. You can delete everything any time with <b>Clear browsing data</b>, or by uninstalling Binkx.</p>
-<h3>Signing in with Google</h3><p>If you choose to sign in, Google shares your name, email address and profile picture with Binkx. These stay on your device and are used to show who you are and to link your devices together with Binkx Link. Signing in is optional.</p>
+<h3>Signing in with Google</h3><p>If you choose to sign in, Google shares your name, email address and profile picture with Binkx. These stay on your device and are used to show who you are. Signing in is optional.</p>
 <h3>Other services Binkx uses</h3><ul><li><b>Search suggestions</b>: what you type in the search bar is sent to your chosen search engine to get suggestions. You can turn this off in Settings.</li><li><b>Site icons</b>: small website icons are loaded from Google’s icon service, which receives the website’s address.</li><li><b>Updates</b>: Binkx checks GitHub for new versions. GitHub sees a normal web request from your device.</li><li><b>Websites and AIs</b>: sites you visit (including ChatNeo, ChatGPT, Gemini and other AIs) have their own privacy policies.</li></ul>
+<h3>Counting active users</h3><p>Once a day and once a month, Binkx downloads a tiny file from its GitHub page, and GitHub adds one to a counter. That’s how we know roughly how many people use Binkx. We only see the total for Android and for Windows. No ID, name, account or browsing is sent. Like any web request, GitHub can see your IP address, but we can’t. Turn it off any time in Settings → Privacy → <b>Count me as an active user</b>.</p>
 <h3>Ad blocker</h3><p>The ad and tracker blocker runs entirely on your device.</p>
 <h3>Changes</h3><p>If this policy changes, the update notes will tell you. Questions? Get in touch through the Binkx page on GitHub.</p>`;
 function showPrivacy() {

@@ -209,7 +209,7 @@ const DEFAULT_SHORTCUTS = [
   { name: 'Wikipedia', url: 'https://en.m.wikipedia.org' }, { name: 'BBC', url: 'https://www.bbc.co.uk' }, { name: 'Claude', url: 'https://claude.ai' }
 ];
 const settings = Object.assign({
-  haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
+  haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, countMe: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
   showClaude: true, ntpGreeting: true, ntpShortcuts: true, startup: 'continue', desktop: false, adblock: false, textSize: '100', darkPages: true
 }, store.get('settings', {}));
 if (settings.motion === 'subtle') settings.motion = 'bouncy'; // old mode folded into the single smooth style
@@ -1820,6 +1820,7 @@ function renderSettings(body) {
   switchRow(br, 'adblockStrict', 'Advanced blocking', 'Also hides ad boxes and sponsored bits left on the page', () => {});
   aiCard(body, settings, () => { saveSettings(); notify({ title: `${pinnedAI(settings).name} is your AI`, sub: 'Find it in the ⋮ menu', icon: 'spark', timeout: 2500 }); });
   const pr = section('Privacy');
+  switchRow(pr, 'countMe', 'Count me as an active user', 'One anonymous tick a day. Never what you browse', () => {});
   const clr = document.createElement('div');
   clr.innerHTML = '<button class="btn danger">Clear browsing data</button>';
   tapTwice(clr.querySelector('button'), 'Tap again to clear everything', () => {

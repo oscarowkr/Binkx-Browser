@@ -125,3 +125,24 @@ function tapTwice(btn, sure, run) {
     t = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = label; }, 3500);
   };
 }
+
+/* Active count: once a day (and once a month) Binkx fetches a tiny file from its GitHub page and GitHub counts the download.
+   No ID, no account and nothing about browsing is sent. Off switch: Settings > Privacy. */
+window.bxCount = (() => {
+  const KEY = 'binkx:counted';
+  function run() {
+    try {
+      if (typeof settings === 'undefined' || settings.countMe === false || !settings.privacyAccepted || !navigator.onLine) return;
+      const send = window.BinkxNative ? (BinkxNative.countActive ? (k) => BinkxNative.countActive(k) : null) : window.bloom && window.bloom.countActive;
+      if (!send) return;
+      const day = new Date().toISOString().slice(0, 10), was = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (was.day === day) return;
+      const month = day.slice(0, 7);
+      localStorage.setItem(KEY, JSON.stringify({ day, month }));
+      send('day'); if (was.month !== month) send('month');
+    } catch (e) {}
+  }
+  setTimeout(run, 20000); setInterval(run, 30 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(run, 4000); });
+  return run;
+})();

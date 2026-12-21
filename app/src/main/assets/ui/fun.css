@@ -199,3 +199,8 @@
 .sw-grid { padding-bottom: calc(var(--sb) + 104px); }
 .sw-grid.list .card > .c-x { box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root .sw-grid.list .card.active .card-head .c-title, :root.dark .sw-grid.list .card.active .card-head .c-title { color: var(--on-primary-container) !important; }
+
+/* right half of the bar: gone before it gets thin, so no sliver is left at the edge */
+.tools-island { transition: max-width .5s var(--morph), opacity .2s ease .07s, transform .5s var(--morph), padding .5s var(--morph), margin .5s var(--morph), visibility 0s; }
+#bar.collapsed .tools-island { visibility: hidden; transition: max-width .5s var(--morph), opacity .08s linear, transform .5s var(--morph), padding .5s var(--morph), margin .5s var(--morph), visibility 0s .08s; }
+.tools-island { flex: none; } /* keeps its width while it fades, instead of being squeezed flat by the search half */

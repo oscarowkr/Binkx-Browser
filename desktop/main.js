@@ -456,6 +456,11 @@ async function ghGate() {
 app.on('browser-window-focus', () => { if (Date.now() - ghLastCheck > 30 * 60e3) ghGate(); });
 ipcMain.handle('gh:check', () => ghLatest());
 ipcMain.handle('app:version', () => VERSION);
+// anonymous active count: GitHub counts downloads of these tiny files (nothing else is sent)
+ipcMain.handle('count:active', async (_e, kind) => {
+  if (kind !== 'day' && kind !== 'month') return;
+  try { const r = await net.fetch('https://github.com/oscarowkr/Binkx-Browser/releases/download/v1.10.1/binkx-' + kind + '-windows.txt', { cache: 'no-store', credentials: 'omit' }); await r.text(); } catch (e) { /* offline: skip today */ }
+});
 // translation requests go out from here (no CORS); only Google Translate is allowed
 ipcMain.handle('net:post', async (_e, url, body) => {
   if (!/^https:\/\/translate\.googleapis\.com\//.test(String(url))) return '';

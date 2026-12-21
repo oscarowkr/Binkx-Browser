@@ -1046,7 +1046,7 @@ body { font-size: 15.5px; }
 .p-wrap { justify-content: center; }
 .nav-island { max-width: 100%; transition: height .5s var(--morph), border-radius .5s var(--morph), padding .5s var(--morph), max-width .5s var(--morph), box-shadow .3s; }
 #bar.collapsed .nav-island { max-width: var(--slim-w, 180px); }
-#bar.collapsed .tools-island { margin-left: -4px; flex: 0 0 0px; width: 0; }
+#bar.collapsed .tools-island { margin-left: -4px; flex: none; }
 #bar.collapsed .pill-face { padding: 0 10px; gap: 2px; }
 #bar.collapsed .nav-island:active { transform: scale(.94); }
 #bar.collapsed { pointer-events: none; } #bar.collapsed .nav-island { pointer-events: auto; }

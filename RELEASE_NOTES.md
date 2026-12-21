@@ -19,3 +19,4 @@
 - ⚙️ Redesigned settings
 - 📳 Better vibrations
 - 📤 Native sharing
+- 📊 Anonymous user count (optional)

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Downloads · Binkx Browse</title><link rel="icon" href="icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
+<title>Stats · Binkx Browse</title><link rel="icon" href="icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
 <style>
 :root{--p:#1a73e8;--on-p:#fff;--pc:#d3e3fd;--on-pc:#041e49;--s:#fdfbff;--s1:#f3f0fa;--s2:#ebe7f3;--t:#1b1b1f;--tv:#47464f;--spring:cubic-bezier(.34,1.4,.64,1)}
 @media(prefers-color-scheme:dark){:root{--p:#a8c7fa;--on-p:#062e6f;--pc:#0842a0;--on-pc:#d3e3fd;--s:#131316;--s1:#1e1d22;--s2:#29282e;--t:#e6e1e8;--tv:#c8c5d0}}
@@ -49,21 +49,24 @@ footer a{color:var(--tv)}
 @keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
 @keyframes pop{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:560px){.top b{display:none}.hero{border-radius:36px;padding:40px 18px 36px}.doc{padding:24px 20px;border-radius:32px}}
+@media(max-width:560px){.top nav{flex:1;margin:0;justify-content:space-between}.top nav a{padding:8px 12px}.top b{display:none}.hero{border-radius:36px;padding:40px 18px 36px}.doc{padding:24px 20px;border-radius:32px}}
 
 .st{max-width:640px;margin:0 auto;padding:24px 16px 48px}
-.st header{display:flex;align-items:center;gap:12px;margin-bottom:24px}.st header img{width:40px;height:40px}.st h1{font-size:24px;letter-spacing:-.5px;margin:0;line-height:1.2}
+.st header{display:flex;align-items:center;gap:12px;margin-bottom:24px}.st header img{width:40px;height:40px}.st h2{font-size:22px;letter-spacing:-.4px;margin:28px 4px 12px;line-height:1.2}.st h2:first-child{margin-top:0}.days{display:flex;align-items:flex-end;gap:6px;height:96px;margin-top:16px}[hidden]{display:none!important}.days i{flex:1;min-width:0;border-radius:6px;background:var(--p)}
 .card{background:var(--s1);border-radius:32px;padding:24px;margin-bottom:12px}
 .big{font-size:72px;font-weight:800;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums}.sub{color:var(--tv);font-size:15px;margin-top:8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.two .card{margin:0}.two b{display:block;font-size:34px;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums}
 .r{padding:12px 0}.r+.r{border-top:1px solid var(--s2)}.r div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:600}.r small{color:var(--tv);font-size:13px}
 .bar{height:8px;border-radius:4px;background:var(--s2);margin:8px 0 4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--p);transition:width .9s cubic-bezier(.2,0,0,1)}
 .note{color:var(--tv);font-size:13px;text-align:center;margin:20px 12px 0}
-</style></head><body><main class="st"><header><a href="./"><img src="icon.png" alt="Binkx home"></a><h1>Downloads</h1></header>
+</style></head><body><div class="wrap" style="padding-bottom:0"><header class="top"><img src="icon.png" alt=""><b>Binkx Browse</b><nav><a href="./" class="">Home</a><a href="stats.html" class="on">Stats</a><a href="privacy.html" class="">Privacy</a><a href="terms.html" class="">Terms</a></nav></header></div><main class="st">
+<h2>Active users</h2><section class="two"><div class="card"><b id="aDay">–</b><div class="sub">Today</div></div><div class="card"><b id="aMon">–</b><div class="sub">This month</div></div></section>
+<section class="card" id="aCard"><div class="sub" id="aSub" style="margin:0">Loading…</div><div class="days" id="days" hidden></div></section>
+<h2>Downloads</h2>
 <section class="card"><div class="big" id="all">–</div><div class="sub" id="sub">Loading…</div></section>
 <section class="two"><div class="card"><b id="apk">–</b><div class="sub">Android</div></div><div class="card"><b id="exe">–</b><div class="sub">Windows</div></div></section>
 <section class="card" id="list" hidden></section>
-<p class="note">Counted by GitHub. Updates and repeat downloads count too, so this isn’t the same as people.</p></main>
+<p class="note">Counted by GitHub. Downloads include updates and repeats. Active users are anonymous device counts, so they’re approximate.</p></main>
 <script>
 (async()=>{const $=(i)=>document.getElementById(i),f=(n)=>n.toLocaleString();try{
 let all=[];for(let p=1;p<=10;p++){const r=await fetch('https://api.github.com/repos/oscarowkr/Binkx-Browser/releases?per_page=100&page='+p);if(!r.ok)throw new Error(r.status);const j=await r.json();all=all.concat(j);if(j.length<100)break;}
@@ -73,5 +76,14 @@ $('all').textContent=f(apk+exe);$('apk').textContent=f(apk);$('exe').textContent
 rows.forEach(r=>{const d=document.createElement('div');d.className='r';const h=document.createElement('div');const a=document.createElement('span'),b=document.createElement('span');a.textContent=r.name;b.textContent=f(r.apk+r.exe);h.append(a,b);
 const bar=document.createElement('div');bar.className='bar';const i=document.createElement('i');i.style.width='0';bar.append(i);const s=document.createElement('small');s.textContent=f(r.apk)+' Android · '+f(r.exe)+' Windows · '+new Date(r.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 d.append(h,bar,s);$('list').append(d);requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=(r.apk+r.exe)/max*100+'%'));});$('list').hidden=!rows.length;
+/* active users: today = counter now minus last midnight's snapshot */
+const live={};all.forEach(r=>r.assets.forEach(a=>{const m=/^binkx-(day|month)-(android|windows)\.txt$/.exec(a.name);if(m)live[m[1]]=(live[m[1]]||0)+a.download_count;}));
+let snaps=[];try{const q=await fetch('https://raw.githubusercontent.com/oscarowkr/Binkx-Browser/stats-data/active.json?t='+Math.floor(Date.now()/3e5));if(q.ok)snaps=await q.json();}catch(e){}
+if(!snaps.length||live.day==null){$('aSub').textContent='Counting starts with the next Binkx update.';}else{
+const day=(x)=>x.day_android+x.day_windows,mon=(x)=>x.month_android+x.month_windows,last=snaps[snaps.length-1],first=snaps.find(x=>x.date.slice(0,7)===last.date.slice(0,7))||last;
+$('aDay').textContent=f(Math.max(0,live.day-day(last)));$('aMon').textContent=f(Math.max(0,live.month-mon(first)));
+const hist=snaps.slice(1).map((x,i)=>({d:snaps[i].date,n:Math.max(0,day(x)-day(snaps[i]))})).slice(-30);
+if(hist.length&&hist.some(h=>h.n)){const top=Math.max(...hist.map(h=>h.n));$('aSub').textContent='Yesterday: '+f(hist[hist.length-1].n)+' · best day: '+f(top);hist.forEach(h=>{const i=document.createElement('i');i.style.height=Math.max(4,h.n/top*100)+'%';i.title=h.d+': '+h.n;$('days').append(i);});$('days').hidden=false;}
+else $('aSub').textContent='Only counts people on the newest versions of Binkx. A daily chart shows up here once there’s some history.';}
 }catch(e){$('sub').textContent='Couldn’t load the numbers. Try again in a bit.';}})();
 </script></body></html>
