@@ -1289,6 +1289,28 @@ function updateCardThumb(tab) {
   const body = card && card.querySelector('.card-body');
   if (body && tab.thumb) body.innerHTML = `<img class="c-shot" src="${tab.thumb}" alt="">`;
 }
+// a picture taken before the page had drawn is just one flat colour: show the site's icon instead
+const flatShots = new Map();
+function checkShot(im, t, u) {
+  const src = im.src;
+  const swap = () => { const b = im.parentNode; if (b) b.innerHTML = `<div class="c-empty"><img class="c-big" src="${esc(faviconFor(u))}" alt=""><span>${esc(hostOf(u))}</span></div>`; };
+  const test = () => {
+    if (!flatShots.has(src)) {
+      let flat = false;
+      try {
+        const c = document.createElement('canvas'); c.width = 16; c.height = 32;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 16, 32);
+        const d = x.getImageData(0, 0, 16, 32).data; let lo = 765, hi = 0;
+        for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; if (v < lo) lo = v; if (v > hi) hi = v; }
+        flat = hi - lo < 14;
+      } catch (e) {}
+      if (flatShots.size > 80) flatShots.clear();
+      flatShots.set(src, flat);
+    }
+    if (flatShots.get(src)) { if (t.thumb === src) t.thumb = null; if (thumbCache[u] === src) delete thumbCache[u]; swap(); }
+  };
+  if (im.complete && im.naturalWidth) test(); else im.addEventListener('load', test, { once: true });
+}
 function setSwitcherMode(ghost) {
   switcherGhost = ghost;
   const sw = $('#switcher');
@@ -1331,8 +1353,10 @@ function renderSwitcher() {
         : t.ghost ? '<div class="c-ghost"><svg><use href="#i-ghost"/></svg></div>'
         : u ? `<div class="c-empty"><img class="c-big" src="${esc(faviconFor(u))}" alt=""><span>${esc(hostOf(u))}</span></div>`
         : `<div class="c-ntp"><div class="wordmark">${wordmarkHtml(false)}</div></div>`}</div>
-      <div class="card-head">${icon}<span class="c-title">${esc(t.title)}</span></div>
+      <div class="card-head">${icon}<span class="c-txt"><span class="c-title">${esc(t.title)}</span><span class="c-host">${esc(t.ghost && !u ? 'Ghost tab' : u ? hostOf(u) : 'Home')}</span></span></div>
       <button class="c-x" aria-label="Close tab"><svg><use href="#i-close"/></svg></button>`;
+    if (u && !t.ghost && t.title === hostOf(u)) c.classList.add('one-line');
+    const im = c.querySelector('.c-shot'); if (im) checkShot(im, t, u);
     c.querySelector('.c-x').onclick = (e) => { e.stopPropagation(); flingCard(c, t, 1); };
     c.addEventListener('click', () => { haptic('tap'); closeSwitcher(t); });
     swipeToClose(c, t);
@@ -2137,6 +2161,7 @@ function saveSession(now) {
 function applyMode() {
   if (settings.mode !== 'system') isDark = settings.mode === 'dark';
   document.documentElement.classList.toggle('dark', isDark);
+  if (N.setGlassDark) N.setGlassDark(isDark);
   shortcutsKey = '';
   applyTheme();
   render();

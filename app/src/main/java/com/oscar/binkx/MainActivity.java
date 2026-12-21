@@ -376,6 +376,8 @@ public class MainActivity extends Activity {
         private android.graphics.RenderNode page;
         private final java.util.ArrayList<android.graphics.RenderNode> panes = new java.util.ArrayList<>();
         private android.graphics.RenderEffect frost;
+        private boolean glassDark;
+        void setGlassDark(boolean on) { if (on != glassDark) { glassDark = on; frost = null; invalidate(); } }
         private final android.graphics.Path outline = new android.graphics.Path();
         PageHost(Context c) { super(c); }
         // scrolling inside a box on the page never reaches WebView's scroll listener, so watch the finger too
@@ -401,10 +403,11 @@ public class MainActivity extends Activity {
         }
         private void drawGlass(android.graphics.Canvas canvas) {
             int w = getWidth(), h = getHeight(), pad = px(50);
-            if (page == null) {
+            if (page == null || frost == null) {
                 page = new android.graphics.RenderNode("binkxPage");
                 page.setUseCompositingLayer(true, null); // the page is drawn once and reused
                 android.graphics.ColorMatrix m = new android.graphics.ColorMatrix(); m.setSaturation(1.7f);
+                if (glassDark) { android.graphics.ColorMatrix dim = new android.graphics.ColorMatrix(); dim.setScale(.36f, .36f, .36f, 1f); m.postConcat(dim); } // dark glass stays dark over white sites
                 frost = android.graphics.RenderEffect.createColorFilterEffect(new android.graphics.ColorMatrixColorFilter(m),
                         android.graphics.RenderEffect.createBlurEffect(px(28), px(28), android.graphics.Shader.TileMode.CLAMP));
             }
@@ -793,6 +796,7 @@ public class MainActivity extends Activity {
             try { for (int i = 0; i < v.length; i++) out[i] = Float.parseFloat(v[i]) * density; } catch (Exception e) { return; }
             main.post(() -> { if (!java.util.Arrays.equals(out, pageHost.glass)) { pageHost.glass = out; pageHost.invalidate(); } });
         }
+        @JavascriptInterface public void setGlassDark(boolean on) { main.post(() -> pageHost.setGlassDark(on)); }
         @JavascriptInterface public void setPageBlur(boolean on) { main.post(() -> setPageBlurred(on)); }
         @JavascriptInterface public void setTouchSpan(int left, int right) { touchL = left; touchR = right; }
         @JavascriptInterface public void setTopTouch(int dp) { topTouchDp = Math.max(0, dp); }

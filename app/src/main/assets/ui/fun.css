@@ -158,3 +158,44 @@
 .fab { background: var(--primary); box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 30%, transparent); }
 .notif .n-ico { background: var(--primary-container); color: var(--on-primary-container); }
 :root.dark { --glow: .13; }
+
+/* the bar: Binkx's original joined shape. Big round ends, tighter corners where the two halves meet */
+.p-wrap { gap: 4px; }
+.nav-island { height: 60px; border-radius: 30px 14px 14px 30px; padding: 5px 5px 5px 3px; gap: 0; }
+.tools-island { height: 60px; border-radius: 14px 30px 30px 14px; padding: 5px 5px 5px 4px; gap: 0; }
+.nav-island .pill { height: 50px; border-radius: 25px 9px 9px 25px; }
+.nav-island .p-back { width: 42px; }
+.nav-island .pill-face { padding: 0 38px 0 4px; gap: 2px; } .nav-island .omni-icon { width: 34px; } .nav-island .pill-reload { right: 2px; }
+#bar.collapsed .nav-island { height: 40px; border-radius: 20px; padding: 0; } #bar.collapsed .nav-island .pill { height: 40px; border-radius: 20px; } #bar.collapsed .nav-island .pill-face { padding: 0 14px; }
+.tools-island .icon-btn, .tools-island .tabs-btn, .tools-island .tr-mini { width: 42px !important; min-width: 42px; height: 50px !important; margin: 0; border-radius: 21px !important; }
+.tools-island .tabs-btn, .tools-island .tr-mini, :root.dark .tools-island .tr-mini { background: transparent !important; color: var(--on-surface) !important; }
+.tools-island .tr-mini svg { width: 21px; height: 21px; }
+.tools-island .tr-mini.on, :root.dark .tools-island .tr-mini.on { background: var(--primary-container) !important; color: var(--on-primary-container) !important; }
+.tools-island .tabs-btn span { border: 2.2px solid currentColor !important; border-radius: 8px; font-size: 12.5px; font-weight: 700; }
+.tools-island .tabs-btn:active { background: color-mix(in srgb, var(--primary) 16%, transparent) !important; transform: scale(.92); }
+.nav-island .p-back:not(:disabled), .nav-island .pill-reload, .nav-island .omni-icon:not(.insecure), .tools-island .icon-btn { color: var(--on-surface); }
+/* denser tint so nothing goes muddy: white sites under dark glass, dark sites under light glass */
+:root.ui-blur #bar .nav-island, :root.ui-blur #bar .tools-island { background: color-mix(in srgb, var(--s1) 72%, transparent); }
+:root.ui-blur.dark #bar .nav-island, :root.ui-blur.dark #bar .tools-island { background: color-mix(in srgb, var(--s1) 70%, transparent); }
+:root.ui-blur #bar:not(.collapsed) .nav-island .pill { background: color-mix(in srgb, var(--s0) 74%, transparent); }
+:root.ui-blur.dark #bar:not(.collapsed) .nav-island .pill { background: color-mix(in srgb, var(--on-surface) 9%, transparent); }
+
+/* tabs as a list: one joined stack of calm rows. Site icon, title, address, close */
+.c-txt { min-width: 0; display: flex; flex-direction: column; } .c-host { display: none; }
+.card-head .c-txt { flex: 1; } .c-txt .c-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-grid.list { grid-template-columns: minmax(0, 1fr) !important; gap: 4px; }
+.sw-grid.list .card, :root.dark .sw-grid.list .card:not(.active):not(.ghost) { position: relative; min-width: 0; height: 72px; padding: 0 12px; gap: 16px; border-radius: 14px; background: var(--surface); }
+.sw-grid.list .card:first-child { border-top-left-radius: 28px; border-top-right-radius: 28px; } .sw-grid.list .card:last-child { border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; }
+.sw-grid.list .card:active { border-radius: 28px; }
+.sw-grid.list .card-body { width: 44px; height: 44px; border-radius: 22px; background: var(--surface-container-high); } .sw-grid.list .card-body > * { opacity: 0; }
+.sw-grid.list .card-head { position: static; padding: 0 44px 0 0; height: auto; }
+.sw-grid.list .card-head .c-ico { position: absolute; left: 22px; top: 50%; width: 24px; height: 24px; margin-top: -12px; z-index: 1; }
+.sw-grid.list .c-txt { gap: 2px; } .sw-grid.list .card-head .c-title { font-size: 15.5px; font-weight: 600; color: var(--on-surface); }
+.sw-grid.list .c-host { display: block; font-size: 13px; font-weight: 500; color: var(--on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sw-grid.list .one-line .c-host { display: none; }
+.sw-grid.list .card > .c-x { top: 50%; right: 10px; width: 40px; height: 40px; margin-top: -20px; border-radius: 20px; background: transparent; color: var(--on-surface-variant); }
+.sw-grid.list .card.active, :root.dark .sw-grid.list .card.active { background: var(--primary-container); }
+.sw-grid.list .card.active .card-head .c-title, .sw-grid.list .card.active .c-host, .sw-grid.list .card.active > .c-x { color: var(--on-primary-container) !important; }
+.sw-grid.list .card.active .card-body { background: var(--surface); }
+.sw-grid { padding-bottom: calc(var(--sb) + 104px); }
+.sw-grid.list .card > .c-x { box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root .sw-grid.list .card.active .card-head .c-title, :root.dark .sw-grid.list .card.active .card-head .c-title { color: var(--on-primary-container) !important; }
