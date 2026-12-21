@@ -463,7 +463,7 @@ ipcMain.handle('net:post', async (_e, url, body) => {
 });
 // factory reset: wipe every bit of browsing data + Binkx's own storage, then restart into setup
 ipcMain.handle('factory-reset', async () => {
-  for (const s of [session.defaultSession, session.fromPartition(PARTITION), session.fromPartition('ghost')]) {
+  for (const s of [session.defaultSession, session.fromPartition(PARTITION), session.fromPartition('persist:bloom-p2'), session.fromPartition('persist:bloom-p3'), session.fromPartition('ghost')]) {
     try { await s.clearStorageData(); await s.clearCache(); await s.clearAuthCache(); } catch (e) { /* keep going */ }
   }
   try { fs.rmSync(path.join(app.getPath('userData'), 'updates'), { recursive: true, force: true }); } catch (e) {}

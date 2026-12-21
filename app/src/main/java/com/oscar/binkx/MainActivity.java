@@ -871,8 +871,19 @@ public class MainActivity extends Activity {
                 CookieManager.getInstance().flush();
                 WebStorage.getInstance().deleteAllData();
                 ui.clearCache(true);
-                getSharedPreferences("binkx", MODE_PRIVATE).edit().clear().apply();
-                ui.evaluateJavascript("try{localStorage.clear()}catch(e){}", v -> main.postDelayed(MainActivity.this::recreate, 300));
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                    for (String p : new String[]{ "binkx-p1", "binkx-p2", "binkx-p3", GHOST_PROFILE }) {
+                        try { ProfileStore.getInstance().deleteProfile(p); } catch (Exception ignored) { }
+                    }
+                }
+                getSharedPreferences("binkx", MODE_PRIVATE).edit().clear().commit();
+                ui.evaluateJavascript("try{localStorage.clear();Storage.prototype.setItem=function(){}}catch(e){}", v -> main.postDelayed(() -> {
+                    // fully restart so nothing in memory writes the old data back
+                    Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                    if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); startActivity(i); }
+                    finishAffinity();
+                    android.os.Process.killProcess(android.os.Process.myPid());
+                }, 300));
             });
         }
         @JavascriptInterface public void clearData() {

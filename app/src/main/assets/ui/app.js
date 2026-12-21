@@ -1605,14 +1605,7 @@ function renderPanel() {
     BinkxTranslate.settingsCard(langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderPanel(); }));
     body.prepend(body.lastElementChild); // language first
     { const top = body.querySelector('[data-top]'); if (top) body.prepend(top); } // account + profiles always on top
-    resetCard(body, async () => {
-      const prev = account && account.sub;
-      const ok = await new Promise((res) => { signInWaiter = (r) => { signInWaiter = null; res(r); }; N.signIn ? N.signIn() : res(false); });
-      if (!ok || !account || (prev && account.sub !== prev)) return false;
-      try { localStorage.clear(); } catch (e) {}
-      N.factoryReset();
-      return true;
-    });
+    resetCard(body, () => { N.factoryReset(); return true; });
     legalCard(body, ' through Android System WebView');
     settingsNav(body, body);
   }

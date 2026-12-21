@@ -782,23 +782,25 @@ if (window.BinkxShare) {
 function resetCard(body, run) {
   const c = document.createElement('div');
   c.className = 'set-card reset-card';
-  c.innerHTML = `<h3>Factory reset</h3><p>Puts Binkx back to how it was the day you installed it: deletes your history, tabs, bookmarks, cookies and settings, signs you out and starts setup again. You’ll need to sign in with Google to confirm it’s you.</p>
+  c.innerHTML = `<h3>Factory reset</h3><p>Puts Binkx back to how it was the day you installed it.</p>
     <div class="btn-row"><button class="btn danger">Reset Binkx</button></div>`;
   c.querySelector('button').onclick = () => {
+    const lost = [['🗂️', 'All your open tabs'], ['⭐', 'Bookmarks and history'], ['👨‍👩‍👧', 'Every profile and its password'], ['🍪', 'Cookies, so you’re signed out of websites'], ['🎨', 'Your settings and theme'], ['👤', 'Your Google sign-in']];
     const el = document.createElement('div');
     el.className = 'pp-sheet';
-    el.innerHTML = `<div class="pp-card reset"><div class="pp-body"><div class="rs-ico">⚠️</div><h2>Reset Binkx?</h2>
-      <p>This can’t be undone. Everything on <b>this device</b> is wiped and Binkx restarts at setup. Your other devices aren’t touched.</p></div>
-      <div class="rs-btns"><button class="pp-close rs-cancel">Cancel</button><button class="pp-close rs-go"><b>G</b> Sign in to reset</button></div></div>`;
+    el.innerHTML = `<div class="pp-card reset"><div class="pp-body"><div class="rs-ico">⚠️</div><h2>Are you sure?</h2>
+      <p>Resetting wipes all of this from <b>this device</b>. It can’t be undone.</p>
+      <ul class="rs-list">${lost.map(([i, l]) => `<li><span>${i}</span>${l}</li>`).join('')}</ul></div>
+      <div class="rs-btns"><button class="pp-close rs-cancel">Cancel</button><button class="pp-close rs-go">Reset everything</button></div></div>`;
     document.body.appendChild(el);
-    el.querySelector('.pp-card').animate([{ transform: 'translateY(30px) scale(.95)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.34,1.25,.64,1)' });
-    const close = () => el.remove();
+    const card = el.querySelector('.pp-card');
+    card.animate([{ transform: 'translateY(30px) scale(.95)', opacity: 0 }, { transform: 'translateY(-4px)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.2,0,0,1)' });
+    const close = () => { card.animate([{ transform: 'none' }, { transform: 'translateY(-4px)', offset: .25 }, { transform: 'translateY(30px) scale(.95)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => el.remove(); };
     el.querySelector('.rs-cancel').onclick = close;
     el.querySelector('.rs-go').onclick = async () => {
-      const go = el.querySelector('.rs-go');
-      go.disabled = true; go.textContent = 'Waiting for Google…';
-      const ok = await run().catch(() => false);
-      if (!ok) { go.disabled = false; go.innerHTML = '<b>G</b> Try again'; el.querySelector('.pp-body p').textContent = 'That didn’t match the Google account signed in to Binkx, so nothing was reset.'; }
+      const go = el.querySelector('.rs-go'); go.disabled = true; go.textContent = 'Resetting…';
+      try { localStorage.clear(); Storage.prototype.setItem = function () {}; } catch (e) {} // nothing can save the old data back
+      await Promise.resolve(run()).catch(() => {});
     };
   };
   body.appendChild(c);

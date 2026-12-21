@@ -1356,16 +1356,7 @@ function renderTray(filter = '') {
     BinkxTranslate.settingsCard(langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderTray(); }));
     body.prepend(body.lastElementChild);
     { const top = body.querySelector('[data-top]'); if (top) body.prepend(top); } // account + profiles always on top
-    resetCard(body, async () => {
-      const prevAcc = account, prev = account && account.sub;
-      account = null; // require a fresh Google sign-in, even if you're already signed in
-      await signIn();
-      for (let i = 0; i < 240 && !account; i++) await new Promise((r) => setTimeout(r, 500)); // wait for Google (up to 2 min)
-      if (!account || (prev && account.sub !== prev)) { account = prevAcc; return false; }
-      try { localStorage.clear(); } catch (e) {}
-      await api.factoryReset();
-      return true;
-    });
+    resetCard(body, () => api.factoryReset());
     legalCard(body, ' through Electron');
     settingsNav(body, body.scrollHeight > body.clientHeight || getComputedStyle(body).overflowY !== 'visible' ? body : body.parentElement); }
 }

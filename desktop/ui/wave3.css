@@ -480,3 +480,8 @@
 .ux-sw { flex: none; margin-left: 8px; width: 46px; height: 28px; border: 0; border-radius: 99px; cursor: pointer; position: relative; background: rgba(120,120,140,.28); transition: background .25s; }
 .ux-sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .35s cubic-bezier(.34,1.6,.64,1); }
 .ux-sw.on { background: var(--primary, #3b6ef5); } .ux-sw.on::after { transform: translateX(18px); }
+
+.rs-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.rs-list li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: color-mix(in srgb, #ea4335 9%, transparent); font-size: 14px; }
+.rs-list li span { width: 24px; text-align: center; }
+.rs-go { background: #d93025 !important; color: #fff !important; }
