@@ -1353,9 +1353,9 @@ function renderTray(filter = '') {
 
   if (kind === 'settings') {
     renderSettings(body);
-    langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderTray(); });
-    BinkxTranslate.settingsCard(body);
+    BinkxTranslate.settingsCard(langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderTray(); }));
     body.prepend(body.lastElementChild);
+    { const top = body.querySelector('[data-top]'); if (top) body.prepend(top); } // account + profiles always on top
     resetCard(body, async () => {
       const prevAcc = account, prev = account && account.sub;
       account = null; // require a fresh Google sign-in, even if you're already signed in
@@ -1435,7 +1435,7 @@ function renderSettings(body) {
     : `<div class="btn-row"><button class="btn filled" data-a="in">Sign in with Google</button></div>`);
   const ain = ac.querySelector('[data-a=in]'); if (ain) ain.onclick = signIn;
   const aout = ac.querySelector('[data-a=out]'); if (aout) aout.onclick = () => { signOut(); renderTray(); };
-  BinkxProfiles.card(ac);
+  BinkxProfiles.card(ac); ac.dataset.top = '1';
 
   // Look & feel
   const look = section('Look & feel', 'Rainbow gives every tab its own colour, and Binkx repaints itself to match the tab you’re on.');

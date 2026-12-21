@@ -281,7 +281,7 @@ addEventListener('DOMContentLoaded', () => setLanguage(LANG));
 function langCard(body, settings, onPick) {
   const c = document.createElement('div');
   c.className = 'set-card';
-  c.innerHTML = `<h3>${t('Language')}</h3><div class="lang-grid"></div>`;
+  c.innerHTML = `<h3>${t('Language & translation')}</h3><div class="sr-label bxs-h">${t('App language')}</div><div class="lang-grid"></div>`;
   LANGS.forEach(([code, name]) => {
     const b = document.createElement('button');
     b.className = 'lang-opt' + (LANG === code ? ' sel' : '');
@@ -290,6 +290,7 @@ function langCard(body, settings, onPick) {
     c.querySelector('.lang-grid').appendChild(b);
   });
   body.appendChild(c);
+  return c;
 }
 
 /* ---------------- holiday logos ---------------- */
@@ -1015,7 +1016,7 @@ const BinkxTranslate = (() => {
   }
   // ---- page side ----
   // the cover is a soft diagonal wave drawn on a low-res canvas (cheap, naturally feathered); icons on one crisp canvas
-  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-fx')||window.__bxNoFx)return;const L=!!window.__bxLight,W=innerWidth,H=innerHeight,mob=W<700,S2=Math.SQRT2,UM=(W+H)/S2,q=.25,k=Math.min(2,devicePixelRatio||1);
+  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-fx'))return;const L=!!window.__bxLight,W=innerWidth,H=innerHeight,mob=W<700,S2=Math.SQRT2,UM=(W+H)/S2,q=.25,k=Math.min(2,devicePixelRatio||1);
 const fx=document.createElement('div');fx.id='bx-tr-fx';fx.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647;contain:strict';
 const cv=(w,h,css)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.style.cssText='position:absolute;inset:0;width:'+W+'px;height:'+H+'px;'+css;fx.appendChild(c);return c;};
 const bg=cv(Math.ceil(W*q),Math.ceil(H*q),''),ic=cv(Math.ceil(W*k),Math.ceil(H*k),''),b=bg.getContext('2d'),x2=ic.getContext('2d');
@@ -1063,7 +1064,7 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
     const id = activeId; if (id == null) return;
     state[id] = lang; refreshKey();
     const light = !document.documentElement.classList.contains('dark');
-    let raw = await evalPage('window.__bxLight=' + light + ';window.__bxNoFx=' + (ST().trFx === false) + ';' + COLLECT); let texts = [];
+    let raw = await evalPage('window.__bxLight=' + light + ';' + COLLECT); let texts = [];
     try { texts = typeof raw === 'string' ? JSON.parse(raw) : raw || []; } catch (e) {}
     if (raw == null) { toast(tt('Couldn’t reach this page') + ' (eval)'); delete state[id]; refreshKey(); return; }
     if (!texts.length) { evalPage(STOP_FX); toast(tt('Nothing to translate here')); delete state[id]; refreshKey(); return; }
@@ -1111,8 +1112,8 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
   const ST = () => (typeof settings !== 'undefined' ? settings : {});
   const SAVE = () => { try { saveSettings(); } catch (e) {} };
   const hostOf = () => { try { const t = activeTab(); return new URL(t.url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-  function sync() { document.documentElement.classList.toggle('tr-off', !ST().trKey); }
-  window.bxTrToggle = { get: () => !!ST().trKey, set: (v) => { ST().trKey = !!v; SAVE(); sync(); } };
+  function sync() { document.documentElement.classList.toggle('tr-off', !ST().trKey || !!ST().trAuto); }
+  window.bxTrToggle = { get: () => !!ST().trKey && !ST().trAuto, set: (v) => { ST().trKey = !!v; if (v) ST().trAuto = false; SAVE(); sync(); } };
   setTimeout(sync, 0); document.addEventListener('DOMContentLoaded', sync);
   // auto-translate pages written in another language (Settings → Translation)
   async function auto(id) {
@@ -1123,27 +1124,25 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
     if (!lang || lang === target || (st.trNever || []).includes(lang) || id !== activeId) return;
     translate(target);
   }
-  function settingsCard(body) {
+  function settingsCard(card) {
     const st = ST(); st.trNever = st.trNever || []; st.trSites = st.trSites || [];
-    const c = document.createElement('div'); c.className = 'set-card bxt-set';
+    const c = document.createElement('div'); c.className = 'bxt-set';
     const sw = (key, label, sub) => `<button class="switch-row" data-k="${key}"><span><span class="sr-label">${esc(tt(label))}</span><span class="sr-sub">${esc(tt(sub))}</span></span><span class="switch ${st[key] ? 'on' : ''}"></span></button>`;
     const grid = (cls, sel) => LANGS.map(([cd, n]) => `<button class="lang-opt ${cls} ${sel(cd) ? 'sel' : ''}" data-l="${cd}">${esc(n)}</button>`).join('');
     const draw = () => {
-      c.innerHTML = `<h3>${esc(tt('Translation'))}</h3><p>${esc(tt('Turn any page into your language with the round translate key.'))}</p>
-        ${sw('trKey', 'Translate key', 'Show the round translate key next to the AI button')}
+      c.innerHTML = `${sw('trAuto', 'Translate automatically', 'Pages in other languages translate as they load, so the translate key isn’t needed')}
+        ${st.trAuto ? '' : sw('trKey', 'Translate key', 'Show the round translate key next to the AI button')}
         <div class="sr-label bxs-h">${esc(tt('Translate pages into'))}</div><div class="lang-grid">${grid('bxs-to', (cd) => cd === (st.trLang || 'en'))}</div>
-        ${sw('trAuto', 'Translate automatically', 'Pages written in another language translate as soon as they load')}
         <div class="sr-label bxs-h">${esc(tt('Languages you read'))}</div><div class="sr-sub bxs-s">${esc(tt('Never translate pages written in these'))}</div>
         <div class="lang-grid">${grid('bxs-nv', (cd) => st.trNever.includes(cd))}</div>
         <div class="sr-label bxs-h">${esc(tt('Never translate these sites'))}</div>
-        <div class="bxs-sites">${st.trSites.length ? st.trSites.map((h) => `<span class="bxs-site">${esc(h)}<button data-rm="${esc(h)}" aria-label="Remove">✕</button></span>`).join('') : `<span class="sr-sub">${esc(tt('None yet. Add one from the translate menu.'))}</span>`}</div>
-        ${sw('trFx', 'Translation animation', 'Play the blue wave while a page translates')}`;
-      c.querySelectorAll('[data-k]').forEach((r) => r.onclick = () => { const k = r.dataset.k; st[k] = !st[k]; SAVE(); if (k === 'trKey') sync(); draw(); });
+        <div class="bxs-sites">${st.trSites.length ? st.trSites.map((h) => `<span class="bxs-site">${esc(h)}<button data-rm="${esc(h)}" aria-label="Remove">✕</button></span>`).join('') : `<span class="sr-sub">${esc(tt('None yet. Add one from the translate menu.'))}</span>`}</div>`;
+      c.querySelectorAll('[data-k]').forEach((r) => r.onclick = () => { const k = r.dataset.k; st[k] = !st[k]; if (k === 'trAuto' && st.trAuto) st.trKey = false; SAVE(); sync(); draw(); });
       c.querySelectorAll('.bxs-to').forEach((b) => b.onclick = () => { st.trLang = b.dataset.l; SAVE(); draw(); });
       c.querySelectorAll('.bxs-nv').forEach((b) => b.onclick = () => { const l = b.dataset.l, i = st.trNever.indexOf(l); i < 0 ? st.trNever.push(l) : st.trNever.splice(i, 1); SAVE(); draw(); });
       c.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { st.trSites = st.trSites.filter((h) => h !== b.dataset.rm); SAVE(); draw(); });
     };
-    draw(); body.appendChild(c); return c;
+    draw(); card.appendChild(c); return c;
   }
   // tap: translate straight into your language (English unless you picked another); tap again or hold for languages + original
   let held = false;

@@ -1580,9 +1580,9 @@ function renderPanel() {
 
   if (panelKind === 'settings') {
     renderSettings(body);
-    langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderPanel(); });
-    BinkxTranslate.settingsCard(body);
+    BinkxTranslate.settingsCard(langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderPanel(); }));
     body.prepend(body.lastElementChild); // language first
+    { const top = body.querySelector('[data-top]'); if (top) body.prepend(top); } // account + profiles always on top
     resetCard(body, async () => {
       const prev = account && account.sub;
       const ok = await new Promise((res) => { signInWaiter = (r) => { signInWaiter = null; res(r); }; N.signIn ? N.signIn() : res(false); });
@@ -1635,7 +1635,7 @@ function renderSettings(body) {
     : `<p>Sign in to show your Google name and picture in Binkx.</p><button class="btn filled" id="setIn">Sign in with Google</button>`);
   const so = acc.querySelector('#setOut'); if (so) so.onclick = signOut;
   const si = acc.querySelector('#setIn'); if (si) si.onclick = signIn;
-  BinkxProfiles.card(acc);
+  BinkxProfiles.card(acc); acc.dataset.top = '1';
 
   const you = section('You');
   you.insertAdjacentHTML('beforeend', `<input class="set-input" maxlength="24" value="${esc(settings.name)}" placeholder="Your name for the new tab page">`);
