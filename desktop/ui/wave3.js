@@ -311,7 +311,7 @@ function applyHoliday(pref) {
   if (!h) return;
   document.querySelectorAll('.wm-letter:first-child').forEach((l) => {
     const wm = l.parentElement;
-    if (!wm || wm.closest('.update-gate, .bx-setup')) return;
+    if (!wm || wm.closest('.update-gate, .ux-gate, .bx-setup')) return;
     if (getComputedStyle(wm).position === 'static') wm.style.position = 'relative';
     const deco = document.createElement('span');
     deco.className = 'fest-deco';
@@ -522,16 +522,7 @@ const BinkxIntro = (() => {
     return finish();
   }
   // full "what's new" page after an update
-  function whatsNew(host, { name, notes, done }) {
-    const el = document.createElement('div');
-    el.className = 'bi-stage bi-news';
-    el.innerHTML = `<div class="bi-news-card"><span class="bi-news-chip">${name || ''}</span><h1>${typeof t === 'function' ? t('What’s new') : 'What’s new'}</h1>
-      <ul>${(notes || []).map((n) => `<li>${String(n).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</li>`).join('')}</ul>
-      <button class="bi-go show">${typeof t === 'function' ? t('Let’s go') : 'Let’s go'}</button></div>`;
-    host.appendChild(el);
-    el.querySelectorAll('li').forEach((li, i) => li.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 120 + i * 60, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'backwards' }));
-    el.querySelector('.bi-go').onclick = () => { el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 320, fill: 'forwards' }).onfinish = () => { el.remove(); done && done(); }; };
-  }
+  function whatsNew(host, { name, notes, done }) { return BinkxUpdate.news({ name, notes, done }); }
   // after an update: play the intro, then "See what's new"
   function afterUpdate({ wordmark, onShow, onHide, onboarded, version }) {
     let seen = ''; try { seen = localStorage.getItem('bx-seen-version') || ''; } catch (e) {}
