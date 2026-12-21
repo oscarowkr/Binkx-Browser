@@ -1162,3 +1162,12 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
   function closeSheet() { const s = document.querySelector('.bxt-sheet .bxt-scrim'); if (s) { s.click(); return true; } return false; }
   return { COLLECT, APPLY, key, auto, sync, settingsCard, open, closeSheet, translate, original, refreshKey, onNavigate: (id) => { delete state[id]; refreshKey(); } };
 })();
+
+/* Google sign-in: read the name / email / picture out of the ID token (lived in the old Binkx Link file) */
+window.parseIdToken = (jwt) => {
+  try {
+    const s = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const p = JSON.parse(decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4)))));
+    return { sub: p.sub, email: p.email, name: p.name || p.email, picture: p.picture || '' };
+  } catch (e) { return null; }
+};
