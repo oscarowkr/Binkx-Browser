@@ -53,6 +53,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialOption;
 import androidx.credentials.CredentialManagerCallback;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
@@ -507,12 +508,16 @@ public class MainActivity extends Activity {
     private JSONObject pendingShare = null;
 
     @android.annotation.SuppressLint("RequiresFeature")
-    private void googleSignIn() {
+    private void googleSignIn() { googleSignIn(false); }
+    /** Sign in with Google. If the button flow closes instantly (some phones do this silently), retry once with the classic account sheet. */
+    private void googleSignIn(boolean classic) {
         String clientId = getString(R.string.google_web_client_id).trim();
         if (clientId.isEmpty()) { send("account", obj("error", "setup")); return; }
-        // the explicit "Sign in with Google" flow: always shows the account picker (no One Tap cooldowns)
-        com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption option =
-                new com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build();
+        final long started = android.os.SystemClock.elapsedRealtime();
+        CredentialOption option = classic
+                ? new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                    .setServerClientId(clientId).setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
+                : new com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build();
         GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
         CredentialManager.create(this).getCredentialAsync(this, request, new CancellationSignal(), ContextCompat.getMainExecutor(this),
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
@@ -527,9 +532,13 @@ public class MainActivity extends Activity {
                         } else send("account", obj("error", "Unexpected sign-in result"));
                     }
                     @Override public void onError(GetCredentialException e) {
-                        boolean userCancelled = e instanceof androidx.credentials.exceptions.GetCredentialCancellationException
-                                && (e.getMessage() == null || !e.getMessage().contains("blocked"));
-                        send("account", obj("error", userCancelled ? "cancelled" : (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                        long took = android.os.SystemClock.elapsedRealtime() - started;
+                        boolean cancel = e instanceof androidx.credentials.exceptions.GetCredentialCancellationException;
+                        boolean instant = took < 1500;
+                        if (!classic && (instant || !cancel)) { googleSignIn(true); return; } // try the other Google sheet once
+                        boolean userCancelled = cancel && !instant && (e.getMessage() == null || !e.getMessage().contains("blocked"));
+                        String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                        send("account", obj("error", userCancelled ? "cancelled" : msg + " (" + e.getClass().getSimpleName() + ")",
                                 "type", e.getClass().getSimpleName()));
                     }
                 });

@@ -1869,7 +1869,7 @@ function copyText(t) {
   try { document.execCommand('copy'); notify({ title: 'Copied', icon: 'check' }); } catch {}
   ta.remove();
 }
-function signIn() { haptic('tap'); N.signIn ? N.signIn() : notify({ title: 'Sign-in works in the app', icon: 'person' }); }
+function signIn() { haptic('tap'); if (!N.signIn) return notify({ title: 'Sign-in works in the app', icon: 'person' }); notify({ title: 'Opening Google…', icon: 'person', timeout: 2500 }); N.signIn(); }
 let signInWaiter = null;
 function onAccount(d) {
   if (d.error) {
