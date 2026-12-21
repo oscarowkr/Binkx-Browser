@@ -1288,6 +1288,29 @@ function swipeToClose(card, t) {
   card.addEventListener('pointercancel', end);
 }
 $('#swDone').onclick = () => closeSwitcher();
+// grid ⇄ list view for the tabs page: cards glide (FLIP) from one layout to the other
+let swList = !!store.get('swList', false);
+function paintSwView() { $('#swGrid').classList.toggle('list', swList); $('#swView').classList.toggle('on', swList); $('#swView').setAttribute('aria-label', swList ? 'Grid view' : 'List view'); }
+paintSwView();
+$('#swView').onclick = () => {
+  haptic('tap');
+  const grid = $('#swGrid'), cards = [...grid.children].filter((c) => c.classList.contains('card'));
+  const vis = (r) => r.bottom > -40 && r.top < innerHeight + 40;
+  const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+  const act = cards.find((c) => c.classList.contains('active'));
+  swList = !swList; store.set('swList', swList); paintSwView();
+  if (act) act.scrollIntoView({ block: 'center' });
+  $('#swView').animate([{ transform: 'scale(1)' }, { transform: 'scale(.82) rotate(-12deg)', offset: .35 }, { transform: 'scale(1.08) rotate(4deg)', offset: .7 }, { transform: 'none' }], { duration: dur(480), easing: 'ease-out' });
+  let n = 0;
+  cards.forEach((c) => {
+    const a = before.get(c), b = c.getBoundingClientRect();
+    if (!vis(a) && !vis(b)) return;
+    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
+    c.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, transformOrigin: '0 0', borderRadius: '28px' },
+      { transform: 'none', transformOrigin: '0 0' }], { duration: dur(520), delay: Math.min(n++, 10) * 18, easing: 'cubic-bezier(.34,1.25,.64,1)' });
+    [...c.children].forEach((k) => k.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], { duration: dur(420), delay: Math.min(n, 10) * 18 }));
+  });
+};
 $('#segTabs').onclick = () => { if (switcherGhost) { haptic('tick'); switcherGhost = false; renderSwitcher(); } };
 $('#segGhost').onclick = () => { if (!switcherGhost) { haptic('tick'); switcherGhost = true; renderSwitcher(); } };
 $('#swNew').onclick = async () => {
