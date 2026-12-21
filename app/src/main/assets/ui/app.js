@@ -912,7 +912,7 @@ function renderSearchChips(tab) {
     chips.push(['search', 'Paste & go', () => navigate(resolveInput(clip))]);
     chips.push(['edit', 'Paste', () => { const i = $('#searchInput'); i.value = clip; i.focus(); $('#searchClear').hidden = false; buildSuggestions(clip); }]);
   }
-  if (tab && tab.url) chips.push(['send', 'Share', () => { closeSearch(); openPanel('share'); }]);
+  if (tab && tab.url) chips.push(['send', 'Share', () => { closeSearch(); shareCurrent(); }]);
   box.innerHTML = chips.map(([ic, l], i) => `<button class="s-chip" data-c="${i}"><svg><use href="#i-${ic}"/></svg>${esc(l)}</button>`).join('');
   box.querySelectorAll('.s-chip').forEach((b) => b.onclick = () => { haptic('tap'); chips[b.dataset.c][2](); });
   microTag(box);
@@ -939,7 +939,7 @@ function onHold(d) {
       ['newtab', 'Open in new tab', () => { createTab(d.url, { background: true, after: t }); notify({ title: 'Opened in a new tab', icon: 'newtab', timeout: 2000 }); }],
       ['ghost', 'Open in ghost tab', () => createTab(d.url, { ghost: true })],
       ['copy', 'Copy link', () => copyText(d.url, 'Link copied')],
-      ['send', 'Share link', () => { pendingShare = { text: d.url }; openPanel('share'); }]
+      ['send', 'Share link', () => { pendingShare = { text: d.url }; shareCurrent(); }]
     ] });
   }
 }
@@ -1310,7 +1310,7 @@ async function openSheet() {
     ['forward', 'Forward', !(tab && tab.canFwd), () => N.goForward(tab.id)],
     [starred ? 'star' : 'star-outline', starred ? 'Saved' : 'Bookmark', !page, toggleBookmark],
     ['reload', 'Reload', !page, () => N.reload(tab.id)],
-    ['send', 'Share', false, () => openPanel('share')]
+    ['send', 'Share', false, () => shareCurrent()]
   ];
   const items = [
     ['newtab', 'New tab', () => createTab()],
@@ -1331,7 +1331,7 @@ async function openSheet() {
     <div class="mx-tiles"><button class="m-item mx-tile" data-m="0"><svg><use href="#i-newtab"/></svg><span>New tab</span></button><button class="m-item mx-tile ghost" data-m="1"><svg><use href="#i-ghost"/></svg><span>Ghost tab</span></button></div>
     <div class="mx-list">${[2, 3, 4, 5].map(row).join('')}<i class="mx-div"></i>${[6, 7].map(row).join('')}</div>
   </div>`;
-  body.querySelector('[data-acct]').onclick = async () => { await closeSheet(); account ? openPanel('share') : signIn(); };
+  body.querySelector('[data-acct]').onclick = async () => { await closeSheet(); account ? openPanel('settings') : signIn(); };
   body.querySelectorAll('[data-q]').forEach((b, i) => {
     b.onclick = async () => { haptic('tap'); const fn = q[b.dataset.q][3]; await closeSheet(); fn(); };
     if (MOTION) b.animate([{ opacity: 0, transform: 'translateY(14px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur(420), delay: 30 + i * 24, easing: EASE, fill: 'backwards' });
@@ -1628,10 +1628,10 @@ function renderSettings(body) {
     card.appendChild(r);
   };
 
-  const acc = section('Account & Binkx Link');
+  const acc = section('Account');
   acc.insertAdjacentHTML('beforeend', account
     ? `<div class="about">${account.picture ? `<img src="${esc(account.picture)}" alt="" referrerpolicy="no-referrer" style="border-radius:50%">` : ''}<div><b>${esc(account.name)}</b><br><span>${esc(account.email || '')}</span></div></div><div style="margin-top:12px"><button class="btn tonal" id="setOut">Sign out</button></div>`
-    : `<p>Sign in to send tabs, text and files between your devices.</p><button class="btn filled" id="setIn">Sign in with Google</button>`);
+    : `<p>Sign in to show your Google name and picture in Binkx.</p><button class="btn filled" id="setIn">Sign in with Google</button>`);
   const so = acc.querySelector('#setOut'); if (so) so.onclick = signOut;
   const si = acc.querySelector('#setIn'); if (si) si.onclick = signIn;
   BinkxProfiles.card(acc);
@@ -1867,7 +1867,7 @@ function onAccount(d) {
   account = { ...p, name: d.name || p.name, picture: d.picture || p.picture };
   store.set('account', account);
   haptic('confirm');
-  notify({ title: `Signed in as ${account.name}`, sub: 'Binkx Link is on', icon: 'check' });
+  notify({ title: `Signed in as ${account.name}`, icon: 'check' });
   startShare();
   signInWaiter && signInWaiter(true);
   if (panelKind) renderPanel();
@@ -1882,11 +1882,12 @@ async function sendFileToDevices(file, to = 'all') {
   try { await BinkxShare.sendFile(file, to); n.dismiss(); haptic('confirm'); notify({ title: `${file.name} sent`, icon: 'check' }); }
   catch (err) { n.dismiss(); notify({ title: 'Couldn’t send that file', sub: err.message, icon: 'warn' }); }
 }
+function shareCurrent() { const t = activeTab(); const u = pendingShare && pendingShare.text ? pendingShare.text : t && t.url; pendingShare = null; if (u) N.share(u, (t && t.title) || ''); }
 function onShareIn(d) {
+  if (d && d.text) { const m = String(d.text).match(/https?:\/\/\S+/); createTab(m ? m[0] : searchUrl(d.text)); return; }
+  if (d && !d.error) { notify({ title: 'Binkx can’t receive files', icon: 'warn' }); return; }
   if (d.error) { notify({ title: d.error, icon: 'warn' }); return; }
   pendingShare = d;
-  if (!account) { notify({ title: 'Sign in to send this to your other devices', icon: 'person', action: 'Sign in', onAction: signIn, timeout: 7000 }); }
-  openPanel('share');
 }
 function renderSharePanel(body) {
   if (!account) {
@@ -1966,12 +1967,11 @@ function showOnboarding() {
     () => ({ html: `<div class="wordmark">${wordmarkHtml()}</div><h2>Welcome to Binkx</h2><p>A colourful, bouncy browser that’s a bit different. Let’s get you set up.</p>`, next: 'Let’s go' }),
     () => ({ html: `<div class="ob-hero"><svg viewBox="0 0 100 100"><path d="${SHAPES[2]}"/></svg><svg><use href="#i-person"/></svg></div>
         <h2>${account ? `Hi ${esc(account.name.split(' ')[0])}!` : 'Sign in'}</h2>
-        <p>${account ? 'You’re signed in — Binkx Link is ready.' : 'Sign in with Google to send tabs, text and files between Binkx on your phone and laptop.'}</p>
+        <p>${account ? 'You’re signed in.' : 'Sign in with Google to see your name and picture in Binkx.'}</p>
         ${account ? '' : '<button class="ob-google"><b>G</b>Sign in with Google</button>'}`, next: account ? 'Next' : 'Skip' }),
     () => ({ html: `<h2>Meet Binkx</h2><div class="ob-feats">
         ${feat(0, 'tabs', 'Swipe the bar', 'Swipe the address bar left and right to flip between tabs.', 0)}
         ${feat(5, 'ghost', 'Ghost mode', 'Private tabs that vanish without a trace.', 1)}
-        ${feat(3, 'send', 'Binkx Link', 'Send tabs, text and files to your laptop, encrypted.', 2)}
         ${feat(7, 'spark', 'Claude, one tap away', 'Right there in your toolbar.', 3)}</div>`, next: 'Next' }),
     () => ({ html: `<h2>Pick your look</h2><p>Change it any time in Settings.</p><div class="ob-modes">
         ${[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button class="ob-mode ${settings.mode === v ? 'sel' : ''}" data-mode="${v}"><div class="ob-prev" style="background:${v === 'dark' ? '#1b1b22' : v === 'light' ? '#f4f2fa' : 'linear-gradient(135deg,#f4f2fa 50%,#1b1b22 50%)'};color:${v === 'dark' ? '#fff' : '#000'}"></div>${l}</button>`).join('')}</div>`, next: 'Start browsing' })
@@ -2052,7 +2052,7 @@ async function startSetup() {
     account: () => account,
     signIn: () => new Promise((res) => { signInWaiter = (ok) => { signInWaiter = null; res(ok); }; signIn(); }),
     features: [['ghost', 'Ghost tabs', 'Browse without leaving a trace.'], ['spark', 'Smart bar', 'Slims down so it never covers a website’s buttons.'],
-      ['send', 'Binkx Link', 'Sign in with Google to send tabs, links and files between your phone and computer with Binkx Link.'], ['lock', 'Ad blocker', 'Faster pages with fewer ads.']],
+      ['lock', 'Ad blocker', 'Faster pages with fewer ads.']],
     onDone: () => { store.set('onboarded', 3); hideOverlay('setup'); renderNtp(); applyHoliday(); checkUpdate(true); }
   });
 }

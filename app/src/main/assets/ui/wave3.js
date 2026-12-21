@@ -335,7 +335,6 @@ function legalCard(body, extra = '') {
     <p><b>Binkx Browse · ${window.BINKX_RELEASE || 'Public Beta'}</b> © ${new Date().getFullYear()} OWKR. All rights reserved.</p>
     <p>Binkx runs on the open-source Chromium engine (BSD licence)${extra}. The Google Sans Flex font is used under the SIL Open Font License 1.1.</p>
     <p>Site icons are loaded from Google’s favicon service. ChatNeo, ChatGPT, Gemini, Claude, Grok, Perplexity, Muse and all other names and logos belong to their owners — Binkx just links to them and isn’t made or endorsed by them.</p>
-    <p>Binkx Link messages are encrypted on your device before they’re sent. Binkx doesn’t sell or share your browsing.</p>
     <div class="btn-row"><button class="btn tonal pp-open">${t('Read the Privacy Policy')}</button></div>`;
   c.querySelector('.pp-open').onclick = showPrivacy;
   // secret tester switch: tap the version line 7 times to get test builds before they go public
@@ -360,7 +359,6 @@ const PRIVACY_POLICY = `<h2>Binkx Browse — Privacy Policy</h2><p class="pp-dat
 <h3>The short version</h3><ul><li>Your history, bookmarks, tabs and settings stay on your device.</li><li>Binkx has no ads, doesn’t track you and never sells your data.</li><li>Some features talk to other services (listed below) only so they can work.</li></ul>
 <h3>What stays on your device</h3><p>Browsing history, bookmarks, open tabs, shortcuts, downloads and your settings are saved only on the device you’re using. Ghost tabs save nothing and are wiped when you close them. You can delete everything any time with <b>Clear browsing data</b>, or by uninstalling Binkx.</p>
 <h3>Signing in with Google</h3><p>If you choose to sign in, Google shares your name, email address and profile picture with Binkx. These stay on your device and are used to show who you are and to link your devices together with Binkx Link. Signing in is optional.</p>
-<h3>Binkx Link</h3><p>Tabs, text and small files are locked (end-to-end encrypted) on your device before they’re sent through a free relay service (ntfy.sh), which can’t read them. Big files go straight from one of your devices to the other. Only your own devices, signed in to the same Google account, can open what you send.</p>
 <h3>Other services Binkx uses</h3><ul><li><b>Search suggestions</b>: what you type in the search bar is sent to your chosen search engine to get suggestions. You can turn this off in Settings.</li><li><b>Site icons</b>: small website icons are loaded from Google’s icon service, which receives the website’s address.</li><li><b>Updates</b>: Binkx checks GitHub for new versions. GitHub sees a normal web request from your device.</li><li><b>Websites and AIs</b>: sites you visit (including ChatNeo, ChatGPT, Gemini and other AIs) have their own privacy policies.</li></ul>
 <h3>Ad blocker</h3><p>The ad and tracker blocker runs entirely on your device.</p>
 <h3>Changes</h3><p>If this policy changes, the update notes will tell you. Questions? Get in touch through the Binkx page on GitHub.</p>`;
@@ -597,7 +595,7 @@ const BinkxSetup = (() => {
     () => { const c = card(t('How do you search?'), '', `<div class="pick-list">${Object.entries(A.engines).map(([k, e]) => `<button class="pick ${S().engine === k ? 'sel' : ''}" data-v="${k}">${h(e.name)}</button>`).join('')}</div>`);
       picks(c, '', (v) => { S().engine = v; A.save(); }); },
     () => { const signed = A.account && A.account();
-      const c = card(t('Bring your stuff'), t('Sign in with Google to send tabs, links and files between your phone and computer with Binkx Link.'),
+      const c = card(t('Make it yours'), t('Sign in with Google to see your name and picture in Binkx.'),
         signed ? `<div class="bx-signed">✓ ${h(signed.name || '')}</div>` : `<button class="bx-google"><b>G</b>${h(t('Sign in with Google'))}</button>`,
         { nextLabel: signed ? t('Next') : t('Maybe later') });
       const g = c.querySelector('.bx-google'); if (g) g.onclick = async () => { const ok = await A.signIn(); if (ok) steps[step](); }; },

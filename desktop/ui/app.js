@@ -1425,7 +1425,7 @@ function renderSettings(body) {
   you.querySelector('input').addEventListener('input', (e) => { settings.name = e.target.value.trim(); saveSettings(); renderNtp(); });
 
   // Account
-  const ac = section('Account & Binkx Link', 'Sign in with Google to send tabs, text and files between your Binkx devices.');
+  const ac = section('Account', 'Sign in with Google to show your name and picture in Binkx.');
   ac.insertAdjacentHTML('beforeend', account
     ? `<div class="about"><img src="${esc(account.picture || '')}" alt="" referrerpolicy="no-referrer" style="border-radius:50%"><div><b>${esc(account.name)}</b><br><span>${esc(account.email || '')}</span></div></div>
        <div class="btn-row"><button class="btn tonal" data-a="out">Sign out</button></div>`
@@ -2057,7 +2057,7 @@ function paintAcctBtn() {
   if (account && account.picture) b.innerHTML = `<img src="${esc(account.picture)}" alt="" referrerpolicy="no-referrer"><span class="acct-dot ${shareStatus}"></span>`;
   else if (account) b.innerHTML = `<span class="acct-letter">${esc((account.name || '?')[0].toUpperCase())}</span><span class="acct-dot ${shareStatus}"></span>`;
   else b.innerHTML = '<svg><use href="#i-person"/></svg>';
-  b.title = account ? `${account.name} · Binkx Link ${shareStatus}` : 'Sign in to Binkx';
+  b.title = account ? account.name : 'Sign in to Binkx';
   const img = b.querySelector('img');
   if (img) img.onerror = () => { img.replaceWith(Object.assign(document.createElement('span'), { className: 'acct-letter', textContent: (account.name || '?')[0].toUpperCase() })); };
 }
@@ -2113,7 +2113,7 @@ async function signIn() {
   account = p;
   store.set('account', account);
   paintAcctBtn();
-  notify({ title: `Signed in as ${p.name}`, sub: 'Binkx Link is on', icon: 'check' });
+  notify({ title: `Signed in as ${p.name}`, icon: 'check' });
   startShare();
   if (acctOpen) renderAcct();
 }
@@ -2131,6 +2131,17 @@ const timeAgo = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'jus
 function renderAcct() {
   const pop = $('#acctpop');
   pop.classList.add('link-m3');
+  // Binkx Link is gone: the account card is just who you are
+  pop.innerHTML = account
+    ? `<div class="ap-me">${account.picture ? `<img src="${esc(account.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="acct-letter big">${esc(account.name[0])}</span>`}
+        <div><b>${esc(account.name)}</b><small>${esc(account.email || '')}</small></div></div>
+       <div class="ap-actions"><button class="btn text" data-a="out">Sign out</button></div>`
+    : `<div class="ap-hero"><div class="ap-blob"><svg viewBox="0 0 100 100"><path d="${SHAPES[2]}"/></svg><svg class="ap-ico"><use href="#i-person"/></svg></div>
+        <h3>Your Binkx account</h3><p>Sign in with Google to show your name and picture in Binkx.</p>
+        <button class="btn filled ap-signin"><svg><use href="#i-person"/></svg>Sign in with Google</button></div>`;
+  const so = pop.querySelector('[data-a=out]'); if (so) so.onclick = () => { signOut(); renderAcct(); };
+  const si = pop.querySelector('.ap-signin'); if (si) si.onclick = signIn;
+  if (true) return;
   if (!account) {
     pop.innerHTML = `<div class="ap-hero"><div class="ap-blob"><svg viewBox="0 0 100 100"><path d="${SHAPES[2]}"/></svg><svg class="ap-ico"><use href="#i-send"/></svg></div>
       <h3>Binkx Link</h3><p>Sign in with Google on your laptop and phone to send tabs, text and files between them — instantly, end-to-end encrypted.</p>
@@ -2228,12 +2239,11 @@ function showOnboarding() {
     () => ({ html: `<h1 class="wordmark">${$('#wordmark').innerHTML || ''}</h1><h2>Welcome to Binkx</h2><p>A colourful, bouncy browser that's a bit different. Let's get you set up — it takes a few seconds.</p>`, next: 'Get started' }),
     () => ({ html: `<div class="ap-blob" style="width:96px;height:96px"><svg viewBox="0 0 100 100" style="width:96px;height:96px"><path d="${SHAPES[2]}"/></svg><svg class="ap-ico"><use href="#i-person"/></svg></div>
         <h2>${account ? `Hi ${esc(account.name.split(' ')[0])}!` : 'Sign in'}</h2>
-        <p>${account ? 'You’re signed in — Binkx Link is ready to send tabs and files to your phone.' : 'Sign in with Google to send tabs, text and files between Binkx on your laptop and phone.'}</p>
+        <p>${account ? 'You’re signed in.' : 'Sign in with Google to send tabs, text and files between Binkx on your laptop and phone.'}</p>
         ${account ? '' : '<button class="ob-google"><b>G</b>Sign in with Google</button>'}`, next: account ? 'Next' : 'Skip for now' }),
     () => ({ html: `<h2>Meet Binkx</h2><div class="ob-feats">
         ${feat(0, 'newtab', 'Rainbow tabs', 'Every tab gets its own colour and Binkx repaints to match.')}
         ${feat(5, 'ghost', 'Ghost mode', 'Private tabs that vanish without a trace. Ctrl+Shift+N.')}
-        ${feat(3, 'send', 'Binkx Link', 'Send tabs, text and files to your other devices, encrypted.')}
         ${feat(7, 'spark', 'Claude, one tap away', 'The Claude button sits right in your toolbar.')}
       </div>`, next: 'Next' }),
     () => ({ html: `<h2>Pick your look</h2><p>You can change this any time in Settings.</p><div class="ob-modes">
@@ -2307,7 +2317,7 @@ function showOnboarding() {
     account: () => account,
     signIn: async () => { await signIn(); return !!account; },
     features: [['ghost', 'Ghost tabs', 'Browse without leaving a trace.'], ['max', 'Tab Pairs', 'Drop a tab onto another to see both side by side.'],
-      ['send', 'Binkx Link', 'Sign in with Google to send tabs, links and files between your phone and computer with Binkx Link.'], ['lock', 'Ad blocker', 'Faster pages with fewer ads.']],
+      ['lock', 'Ad blocker', 'Faster pages with fewer ads.']],
     onDone: () => { store.set('onboarded', 3); renderNtp(); applyHoliday(); }
   });
   window.__binkxStarted = true;

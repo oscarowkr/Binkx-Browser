@@ -16,3 +16,4 @@
 - 🆕 After every update on Android, see exactly what's new on a friendly new page
 - 🌐 Translation built in: tap the round translate key next to the AI button, pick from 8 languages and watch the whole page morph into yours with a colourful sweep
 - 🌗 Switching between light and dark now bursts out from your finger with a soft, dreamy edge
+- 👋 Binkx Link has been retired: sharing now uses your phone’s own share menu
