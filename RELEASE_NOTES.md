@@ -15,4 +15,5 @@
 - 🔎 Search bar that gets out of the way
 - ⚙️ Redesigned settings
 - 📳 Better vibrations
+- 🫧 Blur look
 - 📤 Native sharing

@@ -192,7 +192,7 @@ const DEFAULT_SHORTCUTS = [
   { name: 'Wikipedia', url: 'https://en.m.wikipedia.org' }, { name: 'BBC', url: 'https://www.bbc.co.uk' }, { name: 'Claude', url: 'https://claude.ai' }
 ];
 const settings = Object.assign({
-  haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
+  uiStyle: 'solid', haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
   showClaude: true, ntpGreeting: true, ntpShortcuts: true, startup: 'continue', desktop: false, adblock: false, textSize: '100', darkPages: true
 }, store.get('settings', {}));
 if (settings.motion === 'subtle') settings.motion = 'bouncy'; // old mode folded into the single smooth style
@@ -341,7 +341,7 @@ window.fromNative = (ev, d) => {
   switch (ev) {
     case 'insets': {
       const r = document.documentElement.style;
-      r.setProperty('--st', d.top + 'px'); r.setProperty('--sb', d.bottom + 'px');
+      r.setProperty('--st', d.top + 'px'); r.setProperty('--sb', d.bottom + 'px'); r.setProperty('--gb', (d.gest === undefined ? d.bottom : d.gest) + 'px');
       r.setProperty('--sl', d.left + 'px'); r.setProperty('--sr', d.right + 'px'); r.setProperty('--ime', d.ime + 'px');
       break;
     }
@@ -430,7 +430,7 @@ function backAvailable() {
 /* =========================================================
    LAYOUT SYNC — tells Android how much screen the UI needs
    ========================================================= */
-const BAR_FULL = 70, BAR_MINI = 50, BAR_TABLET = 100;
+const BAR_FULL = 70, BAR_MINI = 48, BAR_TABLET = 100;
 const PAGE_BOTTOM = 0; // pages run right down to the gesture bar; the bar floats over them
 // the page floats as a rounded card: radius, side margin, top gap
 const pageCard = () => isTablet() ? { r: 22, side: 10, gap: 6 } : { r: 28, side: 0, gap: 0 };
@@ -456,10 +456,10 @@ function syncUi() {
   const nEl = $('#notifs');
   const notifH = nEl.childElementCount ? nEl.getBoundingClientRect().height + 16 : 0;
   // page always keeps the slim bar's space; the full bar floats over the bottom of the page (like Safari)
-  const key = [full, barH + notifH, tablet, smartOn()].join();
+  const key = [full, barH + notifH, tablet, smartOn(), pageLift()].join();
   if (key !== lastUi) {
     lastUi = key;
-    N.setUi(full, Math.ceil(barH + notifH), tablet ? BAR_TABLET : 0, tablet ? 0 : (smartOn() ? BAR_MINI : PAGE_BOTTOM));
+    N.setUi(full, Math.ceil(barH + notifH), tablet ? BAR_TABLET : 0, tablet ? 0 : (pageLift() ? BAR_MINI : PAGE_BOTTOM));
   }
   // the slim bar is a small pill in the middle: only the pill itself catches taps, either side of it belongs to the page
   const slimW = Math.round(Math.min(230, Math.max(116, 58 + (barLabel(tab) || '').length * 7.6)));
@@ -484,6 +484,42 @@ function syncUi() {
   const secure = !!(tab && tab.ghost) || (overlay === 'switcher' && switcherGhost);
   if (secure !== lastSecure && N.setSecure) { lastSecure = secure; N.setSecure(secure); }
   N.setBackEnabled(backAvailable());
+  syncGlass(visible, tablet);
+}
+/* ---------- Blur UI ----------
+   Websites live in their own layer, so Android draws the frosted glass: we tell it where the bar is, every frame while it's moving. */
+const blurOn = () => settings.uiStyle === 'blur';
+let glassRaf = 0, glassUntil = 0, lastGlass = '', lastPageBlur = false;
+function applyUiStyle() {
+  const root = document.documentElement, can = !N.canBlur || N.canBlur();
+  root.classList.toggle('ui-blur', blurOn());
+  root.classList.toggle('no-frost', blurOn() && !can); // older phones can't blur websites: stay nearly solid over them
+  syncUi();
+}
+function glassSpec() {
+  const out = [];
+  document.querySelectorAll('#bar .nav-island, #bar .tools-island, #notifs .notif').forEach((e) => {
+    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+    if (r.width < 6 || r.height < 6 || +c.opacity < .35) return;
+    const lim = Math.min(r.width, r.height) / 2;
+    out.push([r.left, r.top, r.right, r.bottom, Math.min(lim, parseFloat(c.borderTopLeftRadius) || 0), Math.min(lim, parseFloat(c.borderTopRightRadius) || 0)].map((n) => n.toFixed(1)).join());
+  });
+  return out.join(';');
+}
+function syncGlass(visible, tablet) {
+  if (!N.setGlass) return;
+  const pb = blurOn() && visible && ['sheet', 'panel', 'action', 'search'].includes(overlay);
+  if (pb !== lastPageBlur) { lastPageBlur = pb; N.setPageBlur(pb); }
+  const want = blurOn() && visible && !tablet && !overlay;
+  if (!want) { cancelAnimationFrame(glassRaf); glassRaf = 0; if (lastGlass) { lastGlass = ''; N.setGlass(''); } return; }
+  glassUntil = performance.now() + 750;
+  if (glassRaf) return;
+  const tick = () => {
+    const g = glassSpec();
+    if (g !== lastGlass) { lastGlass = g; N.setGlass(g); }
+    glassRaf = performance.now() < glassUntil || document.querySelector('#notifs .notif') ? requestAnimationFrame(tick) : 0;
+  };
+  glassRaf = requestAnimationFrame(tick);
 }
 // tapping the slim (scrolled) bar opens it back up instead of doing whatever's under your finger
 $('#bar').addEventListener('click', (e) => {
@@ -494,18 +530,20 @@ $('#bar').addEventListener('click', (e) => {
    If the website has its own fixed buttons along the bottom (nav bars, cookie banners, chat buttons…),
    Binkx's bar slims down and the page makes room above it, so nothing important is ever hidden. */
 let smartPeek = false, smartPeekT = 0, probeTimer = 0;
+const pageLift = () => { const t = activeTab(); return !!(t && t.smart === 2 && !isTablet()); }; // only when something sits right under the slim bar
 const smartOn = () => { const t = activeTab(); return !!(t && t.smart && !isTablet()); };
 function scheduleProbe(tab, wait = 350) {
   if (!N.probeBottom || isTablet()) return;
   clearTimeout(probeTimer);
   // check a few times: lots of sites (and web apps) only draw their bottom nav after a loading screen
   const steps = [wait, 2500, 5000, 9000];
-  const run = (i) => { probeTimer = setTimeout(() => { if (tab.id !== activeId || !tab.url || tab.smart) return; N.probeBottom(tab.id, BAR_FULL + 12); if (i + 1 < steps.length) run(i + 1); }, i ? steps[i] - steps[i - 1] : steps[0]); };
+  const run = (i) => { probeTimer = setTimeout(() => { if (tab.id !== activeId || !tab.url || tab.smart === 2) return; N.probeBottom(tab.id, BAR_FULL + 12); if (i + 1 < steps.length) run(i + 1); }, i ? steps[i] - steps[i - 1] : steps[0]); };
   run(0);
 }
 function onBottomProbe(tab, hit) {
-  if (!hit || tab.smart) return;
-  tab.smart = true;
+  hit = +hit || 0;
+  if (hit <= (+tab.smart || 0)) return;
+  tab.smart = hit;
   if (tab.id === activeId) { smartPeek = false; syncUi(); }
 }
 // press and hold the bar to tuck it away any time (swiping down at the screen edge clashes with Android's one-handed mode); tap the slim bar to bring it back
@@ -1698,6 +1736,7 @@ function renderSettings(body) {
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
+  segRow(look, 'Interface style', 'uiStyle', [['solid', 'Solid'], ['blur', 'Blur']], () => applyUiStyle());
   switchRow(look, 'haptics', 'Vibration', 'Little taps you can feel as you use Binkx');
 
   const ntp = section('New tab page');
@@ -2122,7 +2161,7 @@ function onUpdateInfo(d) {
 setInterval(() => checkUpdate(false), 4 * 3600e3);
 
 (function start() {
-  applyMotion(settings.motion);
+  applyMotion(settings.motion); applyUiStyle();
   isDark = settings.mode === 'dark' || (settings.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', isDark);
   document.documentElement.classList.toggle('tablet', isTablet());

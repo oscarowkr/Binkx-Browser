@@ -238,7 +238,7 @@ const ENGINES = {
   ecosia: { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=' }
 };
 const settings = Object.assign({
-  trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, 
+  uiStyle: 'solid', trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, 
   name: '',
   theme: 'rainbow',
   mode: 'system',
@@ -1448,6 +1448,7 @@ function renderSettings(body) {
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], (v) => applyMotion(v));
+  segRow(look, 'Interface style', 'uiStyle', [['solid', 'Solid'], ['blur', 'Blur']], applyLook);
   switchRow(look, 'compact', 'Compact mode', 'Slimmer tabs and toolbar', applyLook);
   switchRow(look, 'showClaude', 'Show AI button', 'Your pinned AI, one click away in the toolbar', applyLook);
   aiCard(body, settings, () => { saveSettings(); renderAIButton(); toast(`${pinnedAI(settings).name} is your AI`); });
@@ -1549,6 +1550,7 @@ const ZOOM_STEPS = [-1.2239, -0.5779, 0, 0.5228, 1.2239]; // ≈ 80%, 90%, 100%,
 function applyLook() {
   const root = document.documentElement;
   root.classList.toggle('compact', !!settings.compact);
+  root.classList.toggle('ui-blur', settings.uiStyle === 'blur');
   $('#homeBtn').hidden = !settings.showHome;
   $('#claudeBtn').hidden = !settings.showClaude;
   renderBookmarkBar();

@@ -116,3 +116,12 @@
 .set-card.solo > h3 { display: none; }
 .switch-row, .switch-row > span { text-align: left; }
 :root[dir=rtl] .switch-row, :root[lang=ar] .switch-row, :root[lang=ar] .switch-row > span, :root[lang=ar] .hub-row { text-align: right; }
+
+/* settings topic icons */
+.hub-ic, :root.dark .hub-ic, .hub-row:active .hub-ic, :root.hov .hub-row:hover .hub-ic { width: 46px; height: 46px; margin: 0 -2px; background: none; border-radius: 0; transform: none; color: #fff; }
+.hub-ic svg { grid-area: 1 / 1; }
+.hub-ic .hs { width: 46px; height: 46px; fill: var(--hue); transition: transform .7s var(--spring); }
+:root.dark .hub-ic .hs { fill: color-mix(in srgb, var(--hue) 88%, #fff); }
+.hub-ic .hg { width: 24px; height: 24px; fill: currentColor; transition: transform .45s var(--spring); }
+.hub-row:active .hs, :root.hov .hub-row:hover .hs { transform: rotate(60deg) scale(1.06); }
+.hub-row:active .hg, :root.hov .hub-row:hover .hg { transform: scale(1.14); }

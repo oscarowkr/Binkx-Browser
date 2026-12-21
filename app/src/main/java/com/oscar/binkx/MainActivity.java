@@ -114,10 +114,11 @@ public class MainActivity extends Activity {
     private static final String GHOST_PROFILE = "ghost";
 
     private FrameLayout root;
-    private FrameLayout pageHost;
+    private PageHost pageHost;
     private WebView ui;
     private float density;
 
+    private int insetGest; // space for the swipe-up line itself (some phones report far more than it needs)
     private int insetTop, insetBottom, insetLeft, insetRight, imeBottom;
     private boolean uiFull = true;      // UI covers the whole screen (new tab page, menus, tab switcher)
     private int uiHeightDp = 72;        // height of the UI strip when a page is showing
@@ -160,9 +161,9 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
     // looks along the bottom strip of the page for fixed/sticky things you can tap (bottom nav bars, cookie buttons, chat bubbles…)
-    // Looks at the strip under Binkx's bar. True = the page must make room (its own bottom bar, or buttons that can't be scrolled clear).
+    // Looks at the strip under Binkx's bar. 2 = the page must make room (something sits right under the slim bar), 1 = only keep the bar slim (its buttons are off to the side), 0 = fine.
     // Ordinary scrolling pages just get a little extra space at the very end instead.
-    private static final String PROBE_JS = "(()=>{try{const H=innerHeight,W=innerWidth,Z=__ZONE__,B=document.body,D=document.documentElement;const tap=e=>!!e.closest('a,button,input,select,textarea,label,summary,svg,[role=button],[role=tab],[role=link],[onclick],[tabindex]')||getComputedStyle(e).cursor==='pointer';const fixed=e=>{for(let n=e;n&&n!==B&&n!==D;n=n.parentElement){const p=getComputedStyle(n).position;if(p==='fixed'||p==='sticky')return true;}return false;};const root=document.scrollingElement||D,rootMax=root.scrollHeight-H;const lift=e=>{let end=null;for(let n=e;n&&n!==B&&n!==D;n=n.parentElement){if(n.scrollHeight>n.clientHeight+4&&/auto|scroll/.test(getComputedStyle(n).overflowY)){if(n.scrollTop+n.clientHeight<n.scrollHeight-6)return [true,n];end=end||n;}}if(rootMax>4&&!/hidden|clip/.test(getComputedStyle(D).overflowY+(getComputedStyle(B).overflowY))){if(root.scrollTop<rootMax-6)return [true,root];end=end||root;}return [false,end];};let stuck=null;for(const y of [H-12,H-Z*0.35,H-Z*0.7])for(let x=W*0.08;x<W;x+=W*0.12){const e=document.elementFromPoint(x,y);if(!e)continue;const t=tap(e);if(t&&fixed(e))return true;if(!stuck&&(t||/^(IFRAME|CANVAS|EMBED|OBJECT)$/.test(e.tagName))){const l=lift(e);if(!l[0])stuck=l;}}for(const n of document.querySelectorAll('body *')){const s=getComputedStyle(n);if(s.position!=='fixed'&&s.position!=='sticky')continue;if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0||s.pointerEvents==='none')continue;const r=n.getBoundingClientRect();if(r.width>W*0.4&&r.height>24&&r.height<H*0.4&&r.bottom>H-Z&&r.top<H-8&&n.querySelector('a,button,svg,img,[role]'))return true;}if(!stuck)return false;const sc=stuck[1];if(sc===root){if(window.__bxRoom)return false;window.__bxRoom=1;const h0=root.scrollHeight,s=document.createElement('style');D.appendChild(s);for(const css of ['html{padding-bottom:'+Z+'px!important}','body::after{content:\"\"!important;display:block!important;clear:both;width:100%;height:'+Z+'px!important}']){s.textContent=css;if(root.scrollHeight>=h0+Z*0.6)return false;}s.remove();}if(sc)addEventListener('resize',()=>{sc.scrollTop=sc.scrollHeight},{once:true});return true;}catch(e){return false;}})()";
+    private static final String PROBE_JS = "(()=>{try{const H=innerHeight,W=innerWidth,Z=__ZONE__,B=document.body,D=document.documentElement;const tap=e=>!!e.closest('a,button,input,select,textarea,label,summary,svg,[role=button],[role=tab],[role=link],[onclick],[tabindex]')||getComputedStyle(e).cursor==='pointer';const fixed=e=>{for(let n=e;n&&n!==B&&n!==D;n=n.parentElement){const p=getComputedStyle(n).position;if(p==='fixed'||p==='sticky')return true;}return false;};const half=126,mid=x=>x>W/2-half&&x<W/2+half;let lvl=0;const root=document.scrollingElement||D,rootMax=root.scrollHeight-H;const lift=e=>{let end=null;for(let n=e;n&&n!==B&&n!==D;n=n.parentElement){if(n.scrollHeight>n.clientHeight+4&&/auto|scroll/.test(getComputedStyle(n).overflowY)){if(n.scrollTop+n.clientHeight<n.scrollHeight-6)return [true,n];end=end||n;}}if(rootMax>4&&!/hidden|clip/.test(getComputedStyle(D).overflowY+(getComputedStyle(B).overflowY))){if(root.scrollTop<rootMax-6)return [true,root];end=end||root;}return [false,end];};let stuck=null;for(const y of [H-12,H-Z*0.35,H-Z*0.7])for(let x=W*0.08;x<W;x+=W*0.05){const e=document.elementFromPoint(x,y);if(!e)continue;const t=tap(e);if(t&&fixed(e)){if(mid(x))return 2;lvl=1;}if((!stuck||stuck[1]===root)&&(t||/^(IFRAME|CANVAS|EMBED|OBJECT)$/.test(e.tagName))){const l=lift(e);if(!l[0]&&!fixed(e)){if(mid(x)||l[1]===root)stuck=l;else lvl=1;}}}const paint=(e,n)=>{for(;e;e=e.parentElement){const s=getComputedStyle(e),m=s.backgroundColor.match(/[\\d.]+/g)||[];if(/^(IMG|svg|VIDEO|CANVAS)$/i.test(e.tagName)||s.backgroundImage!=='none'||(m.length===3||+m[3]>0.05))return true;if(e===n)return false;}return false;};for(const n of document.querySelectorAll('body *')){const s=getComputedStyle(n);if(s.position!=='fixed'&&s.position!=='sticky')continue;if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0||s.pointerEvents==='none')continue;const r=n.getBoundingClientRect();if(r.width>W*0.4&&r.height>24&&r.height<H*0.4&&r.bottom>H-Z&&r.top<H-8&&n.querySelector('a,button,svg,img,[role]')){let hit=false;for(const x of [W/2-60,W/2,W/2+60]){const e=document.elementFromPoint(x,Math.min(H-6,Math.max(r.top+4,H-40)));if(e&&n.contains(e)&&paint(e,n))hit=true;}if(hit)return 2;lvl=1;}}if(!stuck)return lvl;const sc=stuck[1];if(sc===root){if(window.__bxRoom)return lvl;window.__bxRoom=1;const h0=root.scrollHeight,s=document.createElement('style');D.appendChild(s);for(const css of ['html{padding-bottom:'+Z+'px!important}','body::after{content:\"\"!important;display:block!important;clear:both;width:100%;height:'+Z+'px!important}']){s.textContent=css;if(root.scrollHeight>=h0+Z*0.6)return lvl;}s.remove();}if(sc)addEventListener('resize',()=>{sc.scrollTop=sc.scrollHeight},{once:true});return 2;}catch(e){return 0;}})()";
     private final java.util.Map<Integer, PageDownloads> pageDownloads = new HashMap<>();   // pages follow Binkx dark mode
     private int textZoom = 100;         // page text size (%), ignores the system font scale
     private String mobileUA, desktopUA;
@@ -200,7 +201,7 @@ public class MainActivity extends Activity {
 
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFFEEF0F6);
-        pageHost = new FrameLayout(this);
+        pageHost = new PageHost(this);
         pageHost.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(cardRadiusDp)); }
         });
@@ -242,6 +243,8 @@ public class MainActivity extends Activity {
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             insetTop = sys.top;
             insetBottom = sys.bottom;
+            boolean gestures = insets.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom == 0; // no ◁ ○ □ buttons
+            insetGest = gestures ? Math.min(sys.bottom, px(26)) : sys.bottom;
             insetLeft = sys.left;
             insetRight = sys.right;
             imeBottom = ime.bottom;
@@ -365,6 +368,76 @@ public class MainActivity extends Activity {
 
     private int px(int dp) { return Math.round(dp * density); }
 
+    /** Holds the websites. In Blur UI it also draws frosted glass exactly where Binkx's bar floats:
+     *  the page is recorded once, then a blurred copy of it is drawn inside each bar's outline. */
+    @android.annotation.TargetApi(31)
+    private class PageHost extends FrameLayout {
+        float[] glass = new float[0]; // left, top, right, bottom, left radius, right radius (screen px) for each piece
+        private android.graphics.RenderNode page;
+        private final java.util.ArrayList<android.graphics.RenderNode> panes = new java.util.ArrayList<>();
+        private android.graphics.RenderEffect frost;
+        private final android.graphics.Path outline = new android.graphics.Path();
+        PageHost(Context c) { super(c); }
+        private boolean on() { return Build.VERSION.SDK_INT >= 31 && glass.length > 0; }
+        @Override public void onDescendantInvalidated(View child, View target) {
+            super.onDescendantInvalidated(child, target);
+            if (on()) invalidate(); // page moved: refresh the glass in the same frame
+        }
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+            if (!on() || !canvas.isHardwareAccelerated() || getWidth() == 0 || getHeight() == 0 || ui == null || ui.getVisibility() != View.VISIBLE) { super.dispatchDraw(canvas); return; }
+            drawGlass(canvas);
+        }
+        private void drawGlass(android.graphics.Canvas canvas) {
+            int w = getWidth(), h = getHeight(), pad = px(36);
+            if (page == null) {
+                page = new android.graphics.RenderNode("binkxPage");
+                page.setUseCompositingLayer(true, null); // the page is drawn once and reused
+                android.graphics.ColorMatrix m = new android.graphics.ColorMatrix(); m.setSaturation(1.5f);
+                frost = android.graphics.RenderEffect.createColorFilterEffect(new android.graphics.ColorMatrixColorFilter(m),
+                        android.graphics.RenderEffect.createBlurEffect(px(18), px(18), android.graphics.Shader.TileMode.CLAMP));
+            }
+            page.setPosition(0, 0, w, h);
+            android.graphics.RecordingCanvas rc = page.beginRecording(w, h);
+            try { super.dispatchDraw(rc); } finally { page.endRecording(); }
+            canvas.drawRenderNode(page);
+            for (int i = 0; i * 6 + 5 < glass.length; i++) {
+                float l = glass[i * 6] - getLeft(), t = glass[i * 6 + 1] - getTop(), r = glass[i * 6 + 2] - getLeft(), b = glass[i * 6 + 3] - getTop();
+                if (r - l < 2 || b - t < 2 || t >= h || b <= 0) continue;
+                int x0 = Math.max(0, (int) l - pad), y0 = Math.max(0, (int) t - pad), x1 = Math.min(w, (int) r + pad), y1 = Math.min(h, (int) b + pad);
+                if (x1 <= x0 || y1 <= y0) continue;
+                while (panes.size() <= i) panes.add(new android.graphics.RenderNode("binkxGlass"));
+                android.graphics.RenderNode g = panes.get(i);
+                g.setPosition(x0, y0, x1, y1);
+                g.setRenderEffect(frost);
+                android.graphics.RecordingCanvas gc = g.beginRecording(x1 - x0, y1 - y0);
+                try { gc.translate(-x0, -y0); gc.drawRenderNode(page); } finally { g.endRecording(); }
+                float rl = glass[i * 6 + 4], rr = glass[i * 6 + 5];
+                outline.reset();
+                outline.addRoundRect(l, t, r, b, new float[]{ rl, rl, rr, rr, rr, rr, rl, rl }, android.graphics.Path.Direction.CW);
+                int s = canvas.save();
+                canvas.clipPath(outline);
+                canvas.drawRenderNode(g);
+                canvas.restoreToCount(s);
+            }
+        }
+    }
+    private float pageBlur = 0;
+    private android.animation.ValueAnimator pageBlurAnim;
+    /** Blur UI: the whole page softly goes out of focus behind menus, settings and search */
+    @android.annotation.TargetApi(31)
+    private void setPageBlurred(boolean on) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        if (pageBlurAnim != null) pageBlurAnim.cancel();
+        pageBlurAnim = android.animation.ValueAnimator.ofFloat(pageBlur, on ? 1f : 0f);
+        pageBlurAnim.setDuration(on ? 280 : 220);
+        pageBlurAnim.addUpdateListener(a -> {
+            pageBlur = (float) a.getAnimatedValue();
+            float r = pageBlur * px(16);
+            pageHost.setRenderEffect(r < 1 ? null : android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP));
+        });
+        pageBlurAnim.start();
+    }
+
     private void layoutViews() {
         if (pageHost == null || ui == null) return;
         FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) pageHost.getLayoutParams();
@@ -373,7 +446,7 @@ public class MainActivity extends Activity {
         pl.topMargin = insetTop + px(pageTopDp) + px(cardGapDp);
         pl.leftMargin = insetLeft + px(cardSideDp);
         pl.rightMargin = insetRight + px(cardSideDp);
-        pl.bottomMargin = imeBottom > 0 ? imeBottom : imm && pageBottomDp == 0 ? 0 : insetBottom + px(pageBottomDp);
+        pl.bottomMargin = imeBottom > 0 ? imeBottom : imm && pageBottomDp == 0 ? 0 : (imm ? insetGest : insetBottom) + px(pageBottomDp);
         pageHost.setLayoutParams(pl);
         pageHost.invalidateOutline();
 
@@ -390,7 +463,7 @@ public class MainActivity extends Activity {
     private boolean inUiStrip(float x, float y) {
         if (topTouchDp > 0 && y < px(topTouchDp)) return true;
         if (pageTopDp > 0) return y < insetTop + px(uiHeightDp);          // tablet: bar on top
-        if (y <= ui.getHeight() - insetBottom - px(uiHeightDp)) return false; // phone: bar at the bottom
+        if (y <= ui.getHeight() - (touchL >= 0 ? insetGest : insetBottom) - px(uiHeightDp)) return false; // phone: bar at the bottom
         return touchL < 0 || (x >= px(touchL) && x <= px(touchR));         // beside the slim bar belongs to the page
     }
 
@@ -399,6 +472,7 @@ public class MainActivity extends Activity {
         try {
             o.put("top", insetTop / density);
             o.put("bottom", insetBottom / density);
+            o.put("gest", insetGest / density);
             o.put("left", insetLeft / density);
             o.put("right", insetRight / density);
             o.put("ime", imeBottom / density);
@@ -646,7 +720,7 @@ public class MainActivity extends Activity {
                 WebView w = tabs.get(id);
                 if (w == null) return;
                 w.evaluateJavascript(PROBE_JS.replace("__ZONE__", String.valueOf(zonePx)),
-                        v -> send("bottomProbe", obj("id", id, "hit", "true".equals(v))));
+                        v -> send("bottomProbe", obj("id", id, "hit", "2".equals(v) ? 2 : "1".equals(v) ? 1 : 0)));
             });
         }
         // ---- Binkx Link: big incoming files are written straight into Downloads, piece by piece ----
@@ -695,6 +769,15 @@ public class MainActivity extends Activity {
             try { ((java.io.OutputStream) o[0]).close(); } catch (Exception ignored) { }
             try { if (o[1] != null) getContentResolver().delete((Uri) o[1], null, null); else if (o[2] != null) ((java.io.File) o[2]).delete(); } catch (Exception ignored) { }
         }
+        @JavascriptInterface public boolean canBlur() { return Build.VERSION.SDK_INT >= 31; }
+        /** frosted glass pieces, in dp: "l,t,r,b,leftRadius,rightRadius;…" */
+        @JavascriptInterface public void setGlass(String spec) {
+            String[] v = spec == null || spec.isEmpty() ? new String[0] : spec.split("[,;]");
+            float[] out = new float[v.length];
+            try { for (int i = 0; i < v.length; i++) out[i] = Float.parseFloat(v[i]) * density; } catch (Exception e) { return; }
+            main.post(() -> { if (!java.util.Arrays.equals(out, pageHost.glass)) { pageHost.glass = out; pageHost.invalidate(); } });
+        }
+        @JavascriptInterface public void setPageBlur(boolean on) { main.post(() -> setPageBlurred(on)); }
         @JavascriptInterface public void setTouchSpan(int left, int right) { touchL = left; touchR = right; }
         @JavascriptInterface public void setTopTouch(int dp) { topTouchDp = Math.max(0, dp); }
         @JavascriptInterface public void downloadImage(int id, String src) {

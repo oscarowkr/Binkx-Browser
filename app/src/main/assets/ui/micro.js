@@ -39,6 +39,18 @@ const SET_GROUPS = [
   ['privacy', 'Privacy & reset', 'Clear your data or start fresh', 'ghost', '#d93025', /privacy|reset/i],
   ['about', 'About Binkx', 'Version, updates, legal', 'info', '#5f6b7a', /.*/]
 ];
+/* topic icons: a chunky Binkx shape with a two-tone glyph; the shape turns and the glyph pops when you press */
+const setShape = (n, a, turn = 0) => { let d = ''; for (let i = 0; i < 72; i++) { const t = i / 72 * 2 * Math.PI, r = 47 * (1 - a + a * Math.cos(n * t)); d += (i ? 'L' : 'M') + (50 + r * Math.cos(t + turn)).toFixed(1) + ' ' + (50 + r * Math.sin(t + turn)).toFixed(1); } return d + 'Z'; };
+const SET_ICONS = {
+  account: [setShape(8, .055), '<circle cx="12" cy="7.8" r="4.3"/><path opacity=".62" d="M3.8 19.4c0-3.7 3.7-5.9 8.2-5.9s8.2 2.2 8.2 5.9c0 1-.8 1.8-1.8 1.8H5.6c-1 0-1.8-.8-1.8-1.8z"/>'],
+  look: [setShape(5, .08, -Math.PI / 2), '<path fill-rule="evenodd" d="M12 2.8a9.2 9.2 0 0 0 0 18.4c1 0 1.7-.8 1.7-1.7 0-.45-.17-.83-.43-1.13-.26-.3-.42-.68-.42-1.1 0-.95.76-1.7 1.7-1.7h1.95c2.6 0 4.7-2.1 4.7-4.7C21.2 6.3 17.1 2.8 12 2.8zM6.7 12.9a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm2.9-4.1a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm4.9 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm3 4.1a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2z"/>'],
+  start: [setShape(4, .1, Math.PI / 4), '<path fill-rule="evenodd" d="M12 1.8c3.4 2.4 5 5.7 5 9.4 0 1.7-.3 3.3-.9 4.8H7.9C7.3 14.5 7 12.9 7 11.2c0-3.7 1.6-7 5-9.4zm0 5.4a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/><path opacity=".62" d="M6 12.6l-2.3 2.6c-.3.3-.5.8-.5 1.2v3.4l3.7-2.2c-.5-1.6-.8-3.2-.9-5zm12 0l2.3 2.6c.3.3.5.8.5 1.2v3.4l-3.7-2.2c.5-1.6.8-3.2.9-5zM9.7 17.6h4.6L12 22.4z"/>'],
+  search: [setShape(12, .035), '<path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" d="M14.6 16.1l4.9 4.9M16 11.6a5.9 5.9 0 1 1-5-5.8"/><path opacity=".8" d="M17.6 1.6l1.15 3.05L21.8 5.8l-3.05 1.15L17.6 10l-1.15-3.05L13.4 5.8l3.05-1.15z"/>'],
+  browsing: [setShape(6, .06), '<circle opacity=".4" cx="12" cy="12" r="9.4"/><path fill-rule="evenodd" d="M17.3 6.7l-3 7.6-7.6 3 3-7.6zM12 10.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>'],
+  lang: [setShape(4, .07), '<path opacity=".5" d="M10.2 9.6h8.6c1.5 0 2.7 1.2 2.7 2.7v4.4c0 1.5-1.2 2.7-2.7 2.7v2.7l-3.6-2.7h-5c-1.5 0-2.7-1.2-2.7-2.7v-4.4c0-1.5 1.2-2.7 2.7-2.7z"/><path fill-rule="evenodd" d="M5.2 2.3h8.6c1.5 0 2.7 1.2 2.7 2.7v5c0 1.5-1.2 2.7-2.7 2.7H8.6l-3.4 2.6v-2.6c-1.5 0-2.7-1.2-2.7-2.7V5c0-1.5 1.2-2.7 2.7-2.7zm3.5 2.4L6.2 10.6h1.7l.5-1.2h2.3l.5 1.2h1.7l-2.5-5.9zm.85 1.9l.6 1.5H8.95z"/>'],
+  privacy: [setShape(3, .09, Math.PI / 2), '<path fill-rule="evenodd" d="M12 1.9l7.8 2.9v6.1c0 5-3.3 9.3-7.8 11-4.5-1.7-7.8-6-7.8-11V4.8zm4.9 6.7l-1.5-1.5-4.6 4.6-2.1-2.1-1.5 1.5 3.6 3.6z"/>'],
+  about: [setShape(10, .045), '<circle cx="12" cy="5.4" r="2.7"/><rect opacity=".75" x="9.6" y="9.7" width="4.8" height="11.8" rx="2.4"/>']
+};
 window.bxSetPage = null; // which topic is open (null = the list)
 const bxMotion = () => (typeof MOTION_SCALE !== 'undefined' ? MOTION_SCALE : MOTION) > 0;
 const bxTap = (k) => { if (window.BinkxNative && typeof haptic === 'function') haptic(k); };
@@ -58,7 +70,7 @@ function settingsNav(body, scroller) {
   nav.innerHTML = `<label class="set-find"><svg><use href="#i-search"/></svg><input placeholder="Search settings" spellcheck="false"></label>`;
   const hub = document.createElement('div');
   hub.className = 'set-hub';
-  hub.innerHTML = live.map((g, i) => `<button class="hub-row" data-g="${g.id}" style="--hue:${g.hue};--i:${i}"><span class="hub-ic"><svg><use href="#i-${g.icon}"/></svg></span><span class="hub-t"><b>${g.name}</b><small>${g.sub}</small></span><svg class="hub-go"><use href="#i-forward"/></svg></button>`).join('');
+  hub.innerHTML = live.map((g, i) => `<button class="hub-row" data-g="${g.id}" style="--hue:${g.hue};--i:${i}"><span class="hub-ic"><svg class="hs" viewBox="0 0 100 100"><path d="${SET_ICONS[g.id][0]}"/></svg><svg class="hg" viewBox="0 0 24 24">${SET_ICONS[g.id][1]}</svg></span><span class="hub-t"><b>${g.name}</b><small>${g.sub}</small></span><svg class="hub-go"><use href="#i-forward"/></svg></button>`).join('');
   const empty = document.createElement('div');
   empty.className = 'set-empty'; empty.textContent = 'No settings match that'; empty.hidden = true;
   body.prepend(nav, hub); body.appendChild(empty);

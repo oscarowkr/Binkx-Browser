@@ -1195,6 +1195,9 @@ window.parseIdToken = (jwt) => {
    ['About Binkx', 'Acerca de Binkx', 'À propos de Binkx', 'Über Binkx', 'Informazioni su Binkx', 'Sobre o Binkx', '关于 Binkx', 'حول Binkx'],
    ['Version, updates, legal', 'Versión, actualizaciones, legal', 'Version, mises à jour, mentions légales', 'Version, Updates, Rechtliches', 'Versione, aggiornamenti, note legali', 'Versão, atualizações, legal', '版本、更新、法律信息', 'الإصدار والتحديثات والقانونية'],
    ['Search settings', 'Buscar en ajustes', 'Rechercher dans les paramètres', 'Einstellungen durchsuchen', 'Cerca nelle impostazioni', 'Pesquisar definições', '搜索设置', 'البحث في الإعدادات'],
+   ['Interface style', 'Estilo de la interfaz', 'Style de l’interface', 'Oberflächenstil', 'Stile interfaccia', 'Estilo da interface', '界面风格', 'نمط الواجهة'],
+   ['Solid', 'Sólido', 'Opaque', 'Deckend', 'Solido', 'Sólido', '纯色', 'صلب'],
+   ['Blur', 'Desenfoque', 'Flou', 'Unscharf', 'Sfocato', 'Desfoque', '模糊', 'ضبابي'],
    ['Vibration', 'Vibración', 'Vibration', 'Vibration', 'Vibrazione', 'Vibração', '振动', 'الاهتزاز'],
    ['Little taps you can feel as you use Binkx', 'Pequeños toques al usar Binkx', 'De petites vibrations quand vous utilisez Binkx', 'Kleine spürbare Impulse beim Benutzen', 'Piccole vibrazioni mentre usi Binkx', 'Pequenos toques ao usar o Binkx', '使用 Binkx 时的轻微触感', 'نبضات خفيفة أثناء استخدام Binkx']
   ].forEach(([en, ...v]) => v.forEach((x, i) => { (DICT[L[i]] = DICT[L[i]] || {})[en] = x; }));

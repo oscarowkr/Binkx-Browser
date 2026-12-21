@@ -1052,3 +1052,28 @@ body { font-size: 15.5px; }
 #bar.collapsed { pointer-events: none; } #bar.collapsed .nav-island { pointer-events: auto; }
 /* the new tab page fills the whole screen on tall phones (its glow used to be cut off) */
 #ntp { position: fixed; inset: 0; }
+
+/* slim bar sits just above the swipe-up line */
+:root:not(.tablet) #bar.page.collapsed, :root:not(.tablet) #bar.page.smart.collapsed { padding-bottom: var(--gb, var(--sb)); }
+.p-wrap { transition: padding-bottom .45s var(--spring); }
+#bar.page.collapsed .p-wrap { padding-bottom: 4px; }
+#bar.collapsed .nav-island, #bar.collapsed .nav-island .pill { height: 38px; border-radius: 19px; }
+
+/* Blur UI: frosted, see-through surfaces */
+:root { --s0: var(--surface); --s1: var(--surface-container); --s2: var(--surface-container-high); --s3: var(--surface-container-highest); }
+:root.ui-blur #bar .nav-island, :root.ui-blur #bar .tools-island { background: color-mix(in srgb, var(--s1) 58%, transparent); box-shadow: 0 6px 22px rgba(20,20,60,.14), inset 0 0 0 1px rgba(255,255,255,.3); }
+:root.ui-blur.dark #bar .nav-island, :root.ui-blur.dark #bar .tools-island { background: color-mix(in srgb, var(--s1) 54%, transparent); box-shadow: 0 6px 22px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); }
+:root.ui-blur #bar:not(.collapsed) .nav-island .pill { background: color-mix(in srgb, var(--s0) 48%, transparent); }
+:root.ui-blur.ghost #bar .nav-island, :root.ui-blur.ghost #bar .tools-island { background: rgba(46,33,71,.62); }
+:root.ui-blur.ghost #bar:not(.collapsed) .nav-island .pill { background: rgba(74,54,114,.5); }
+:root.ui-blur.no-frost #bar.page .nav-island, :root.ui-blur.no-frost #bar.page .tools-island { background: color-mix(in srgb, var(--s1) 93%, transparent); }
+:root.ui-blur #bar:not(.page) .nav-island, :root.ui-blur #bar:not(.page) .tools-island, :root.ui-blur .notif { -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+:root.ui-blur #sheet, :root.ui-blur #panel, :root.ui-blur .ac-card {
+  --surface: color-mix(in srgb, var(--s0) 50%, transparent); --surface-container: color-mix(in srgb, var(--s1) 62%, transparent); --surface-container-high: color-mix(in srgb, var(--s2) 50%, transparent); --surface-container-highest: color-mix(in srgb, var(--s3) 60%, transparent);
+  background: color-mix(in srgb, var(--s1) 66%, transparent) !important; -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
+:root.ui-blur #panel .set-nav { background: transparent; position: relative; }
+:root.ui-blur #scrim { background: rgba(10,10,30,.2); }
+:root.ui-blur .notif { background: color-mix(in srgb, var(--s0) 66%, transparent); }
+:root.ui-blur #search { background: color-mix(in srgb, var(--s1) 62%, transparent) !important; -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5); }
+:root.ui-blur #search .sugg { background: color-mix(in srgb, var(--s0) 60%, transparent); }
+:root.ui-blur.no-frost:has(#bar.page) #search, :root.ui-blur.no-frost:has(#bar.page) #sheet, :root.ui-blur.no-frost:has(#bar.page) #panel, :root.ui-blur.no-frost:has(#bar.page) .ac-card { background: color-mix(in srgb, var(--s1) 95%, transparent) !important; }
