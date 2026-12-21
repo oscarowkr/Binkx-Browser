@@ -1012,19 +1012,19 @@ const BinkxTranslate = (() => {
   }
   // ---- page side ----
   // the cover is a soft diagonal wave drawn on a low-res canvas (cheap, naturally feathered); icons on one crisp canvas
-  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-fx'))return;const W=innerWidth,H=innerHeight,mob=W<700,S2=Math.SQRT2,UM=(W+H)/S2,q=.25,k=Math.min(2,devicePixelRatio||1);
+  const PAGE_FX = `(()=>{if(document.getElementById('bx-tr-fx'))return;const L=!!window.__bxLight,W=innerWidth,H=innerHeight,mob=W<700,S2=Math.SQRT2,UM=(W+H)/S2,q=.25,k=Math.min(2,devicePixelRatio||1);
 const fx=document.createElement('div');fx.id='bx-tr-fx';fx.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647;contain:strict';
 const cv=(w,h,css)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.style.cssText='position:absolute;inset:0;width:'+W+'px;height:'+H+'px;'+css;fx.appendChild(c);return c;};
 const bg=cv(Math.ceil(W*q),Math.ceil(H*q),''),ic=cv(Math.ceil(W*k),Math.ceil(H*k),''),b=bg.getContext('2d'),x2=ic.getContext('2d');
 document.documentElement.appendChild(fx);
-const g=mob?40:54,z=(mob?16:18)*k,sp=document.createElement('canvas');sp.width=sp.height=Math.ceil(z*1.5);const sx=sp.getContext('2d');sx.fillStyle='#fff';sx.scale(sp.width/24,sp.width/24);
-sx.fill(new Path2D('M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z'));
+const g=mob?40:54,z=(mob?16:18)*k,sp=document.createElement('canvas');sp.width=sp.height=Math.ceil(z*1.5);const sx=sp.getContext('2d');sx.fillStyle=sx.strokeStyle=L?'#1967d2':'#fff';sx.lineJoin='round';sx.lineWidth=1.3;sx.scale(sp.width/24,sp.width/24);
+const IP=(new Path2D('M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z'));sx.fill(IP);sx.stroke(IP);
 const P=[];for(let r=0,y=g/2;y<H+g;r++,y+=g)for(let x=(r%2?g:g/2);x<W+g;x+=g)P.push([x,y,((W-x)+y)/S2,(x+y)/S2,((W-x)+y)/g*.11+Math.random()*.25,.85+Math.random()*.55]);
 const ease=(t)=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,A=mob?26:34,M=A*2+90;
 const wave=(v,ph)=>A*Math.sin(v/(mob?340:460)*6.2832+ph)+A*.5*Math.sin(v/(mob?150:210)*6.2832-ph*1.4);
 let mode='in',t0=performance.now(),tIn=1500,tOut=2100,pend=[],queued=null,done=false;
 const xy=(u,v)=>[(v*S2-u*S2+W)/2,(u*S2+v*S2-W)/2];
-const grad=(now)=>{const s=Math.sin(now/1400)*.08,gr=b.createLinearGradient(W*q,0,0,H*q);gr.addColorStop(0,'rgba(26,115,232,.96)');gr.addColorStop(.45+s,'rgba(66,133,244,.95)');gr.addColorStop(1,'rgba(118,104,240,.95)');return gr;};
+const grad=(now)=>{const s=Math.sin(now/1400)*.08,gr=b.createLinearGradient(W*q,0,0,H*q);gr.addColorStop(0,L?'rgba(138,180,248,.96)':'rgba(26,115,232,.96)');gr.addColorStop(.45+s,L?'rgba(174,203,250,.95)':'rgba(66,133,244,.95)');gr.addColorStop(1,L?'rgba(200,190,255,.95)':'rgba(118,104,240,.95)');return gr;};
 const shape=(f,ph,behind)=>{b.beginPath();const V0=-200,V1=UM+200;for(let v=V0;v<=V1;v+=24){const p=xy(f+wave(v,ph),v);v===V0?b.moveTo(p[0]*q,p[1]*q):b.lineTo(p[0]*q,p[1]*q);}
 const e1=xy(behind,V1),e0=xy(behind,V0);b.lineTo(e1[0]*q,e1[1]*q);b.lineTo(e0[0]*q,e0[1]*q);b.closePath();};
 const crest=(f,ph)=>{b.beginPath();for(let v=-200;v<=UM+200;v+=24){const p=xy(f+wave(v,ph),v);v===-200?b.moveTo(p[0]*q,p[1]*q):b.lineTo(p[0]*q,p[1]*q);}b.strokeStyle='rgba(200,222,255,.32)';b.lineWidth=70*q;b.stroke();b.strokeStyle='rgba(225,236,255,.3)';b.lineWidth=30*q;b.stroke();};
@@ -1059,7 +1059,8 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
   async function translate(lang) {
     const id = activeId; if (id == null) return;
     state[id] = lang; refreshKey();
-    let raw = await evalPage(COLLECT); let texts = [];
+    const light = !document.documentElement.classList.contains('dark');
+    let raw = await evalPage('window.__bxLight=' + light + ';' + COLLECT); let texts = [];
     try { texts = typeof raw === 'string' ? JSON.parse(raw) : raw || []; } catch (e) {}
     if (raw == null) { toast(tt('Couldn’t reach this page') + ' (eval)'); delete state[id]; refreshKey(); return; }
     if (!texts.length) { evalPage(STOP_FX); toast(tt('Nothing to translate here')); delete state[id]; refreshKey(); return; }
