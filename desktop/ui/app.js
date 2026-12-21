@@ -146,21 +146,22 @@ function oledize(t, h) {
 }
 function tones(h, s) { return oledize(baseTones(h, s), h); }
 function baseTones(h, s) {
+  const k = Math.min(1, s / 50); // quiet themes (Graphite) stay quiet
   const yellowish = h >= 35 && h <= 75;
   if (!isDark) {
     return {
       primary: hsl(h, Math.min(s, 85), yellowish ? 33 : 42),
       onPrimary: '#fff',
-      container: hsl(h, 92, yellowish ? 82 : 88),
+      container: hsl(h, 96 * Math.max(k, .25), yellowish ? 76 : 84),
       onContainer: hsl(h, 75, 17),
-      secondaryContainer: hsl(h, 45, 90),
+      secondaryContainer: hsl(h, 72 * k, 86),
       tertiary: hsl((h + 70) % 360, 60, 42),
       tertiaryContainer: hsl((h + 70) % 360, 85, 90),
-      surface: hsl(h, 55, 98.6),
-      surfaceDim: hsl(h, 32, 92.5),
-      c: hsl(h, 38, 95.5),
-      ch: hsl(h, 30, 93),
-      chh: hsl(h, 26, 90.5),
+      surface: hsl(h, 80 * k, 98.4),
+      surfaceDim: hsl(h, 68 * k, 89),
+      c: hsl(h, 72 * k, 94),
+      ch: hsl(h, 62 * k, 90.5),
+      chh: hsl(h, 52 * k, 86.5),
       onSurface: hsl(h, 18, 11),
       onSurfaceVariant: hsl(h, 10, 31),
       outline: hsl(h, 8, 50),
@@ -170,25 +171,36 @@ function baseTones(h, s) {
   return {
     primary: hsl(h, Math.min(s, 90), 77),
     onPrimary: hsl(h, 80, 15),
-    container: hsl(h, 48, 29),
+    container: hsl(h, 64 * Math.max(k, .2), 33),
     onContainer: hsl(h, 90, 91),
-    secondaryContainer: hsl(h, 22, 25),
+    secondaryContainer: hsl(h, 40 * k, 27),
     tertiary: hsl((h + 70) % 360, 70, 78),
     tertiaryContainer: hsl((h + 70) % 360, 40, 28),
-    surface: hsl(h, 14, 10.5),
-    surfaceDim: hsl(h, 14, 6.5),
-    c: hsl(h, 13, 13.5),
-    ch: hsl(h, 12, 17),
-    chh: hsl(h, 11, 21),
+    surface: hsl(h, 30 * k, 11),
+    surfaceDim: hsl(h, 36 * k, 7),
+    c: hsl(h, 31 * k, 14.5),
+    ch: hsl(h, 30 * k, 19),
+    chh: hsl(h, 27 * k, 25),
     onSurface: hsl(h, 16, 91),
     onSurfaceVariant: hsl(h, 10, 75),
     outline: hsl(h, 8, 56),
     outlineVariant: hsl(h, 10, 30)
   };
 }
+// the brightest version of a hue that white text still reads on (dark mode uses its pale tones instead)
+function vivid(h, s) {
+  for (let l = 62; l > 30; l -= 2) {
+    const a = (s / 100) * Math.min(l, 100 - l) / 100, k = (n) => (n + h / 30) % 12, f = (n) => { const v = l / 100 - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    if (1.05 / (.2126 * f(0) + .7152 * f(8) + .0722 * f(4) + .05) >= 3.7) return hsl(h, s, l);
+  }
+  return hsl(h, s, 32);
+}
 function applyTheme(h, s) {
   const t = tones(h, s);
   const r = document.documentElement.style;
+  const sat = s < 20 ? s : Math.max(70, s);
+  [['2', 48], ['3', -62]].forEach(([n, by]) => { const x = tones((h + by + 360) % 360, sat); r.setProperty('--a' + n, x.primary); r.setProperty('--a' + n + 'c', x.container); r.setProperty('--a' + n + 'on', x.onContainer); }); // companion colours
+  r.setProperty('--g1', isDark ? t.primary : vivid(h, Math.min(sat, 88))); r.setProperty('--g2', isDark ? tones((h + 48) % 360, sat).primary : vivid((h + 48) % 360, Math.min(sat, 92)));
   r.setProperty('--primary', t.primary);
   r.setProperty('--on-primary', t.onPrimary);
   r.setProperty('--primary-container', t.container);

@@ -71,17 +71,19 @@ function settingsNav(body, scroller) {
   const hub = document.createElement('div');
   hub.className = 'set-hub';
   hub.innerHTML = live.map((g, i) => `<button class="hub-row" data-g="${g.id}" style="--hue:${g.hue};--i:${i}"><span class="hub-ic"><svg class="hs" viewBox="0 0 100 100"><path d="${SET_ICONS[g.id][0]}"/></svg><svg class="hg" viewBox="0 0 24 24">${SET_ICONS[g.id][1]}</svg></span><span class="hub-t"><b>${g.name}</b><small>${g.sub}</small></span><svg class="hub-go"><use href="#i-forward"/></svg></button>`).join('');
+  const hero = document.createElement('div'); hero.className = 'set-hero'; hero.hidden = true;
   const empty = document.createElement('div');
   empty.className = 'set-empty'; empty.textContent = 'No settings match that'; empty.hidden = true;
-  body.prepend(nav, hub); body.appendChild(empty);
+  body.prepend(nav, hub, hero); body.appendChild(empty);
   const slide = (dir) => { if (bxMotion()) body.animate([{ opacity: 0, transform: `translateX(${dir * 36}px)` }, { opacity: 1, transform: `translateX(${dir * -3}px)`, offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,0,0,1)' }); };
   let hubY = 0;
   const show = (id, dir) => {
     const g = live.find((x) => x.id === id);
     if (g && !window.bxSetPage) hubY = scroller.scrollTop;
     window.bxSetPage = g ? id : null;
-    nav.hidden = hub.hidden = !!g; empty.hidden = true;
-    cards.forEach((c) => { c.classList.remove('hit-none'); c.classList.toggle('sp-off', !g || !g.cards.includes(c)); c.classList.toggle('solo', !!g && g.cards.length === 1); });
+    nav.hidden = hub.hidden = !!g; empty.hidden = true; hero.hidden = !g;
+    if (g) { hero.style.setProperty('--hue', g.hue); hero.innerHTML = `<svg class="hs" viewBox="0 0 100 100"><path d="${SET_ICONS[g.id][0]}"/></svg><svg class="hs two" viewBox="0 0 100 100"><path d="${SET_ICONS[g.id][0]}"/></svg><svg class="hg" viewBox="0 0 24 24">${SET_ICONS[g.id][1]}</svg><p></p>`; hero.lastChild.textContent = g.sub; }
+    cards.forEach((c) => { c.classList.remove('hit-none'); c.classList.toggle('sp-off', !g || !g.cards.includes(c)); c.classList.toggle('solo', !!g && (g.cards.length === 1 || (c.querySelector('h3') || {}).textContent === g.name)); });
     if (title) {
       title.innerHTML = '';
       if (g) {
@@ -101,7 +103,7 @@ function settingsNav(body, scroller) {
   nav.querySelector('input').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     let any = false;
-    hub.hidden = !!q;
+    hub.hidden = !!q; hero.hidden = true;
     cards.forEach((c) => {
       const rows = [...c.querySelectorAll('.switch-row, .seg-row, .btn-row, .swatches, .set-input, .about, details, p')];
       const hit = !!q && c.textContent.toLowerCase().includes(q);

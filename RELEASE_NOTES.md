@@ -1,6 +1,7 @@
 ## ✨ Public Beta 1.2
 **Android:** tap **Binkx.apk** · **Windows:** tap **Binkx-Setup.exe**
 
+- 🌈 Rounder, more colourful look
 - 🖌️ Remix any website
 - 🎨 Living themes
 - 🌐 One-tap translation

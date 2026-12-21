@@ -378,6 +378,18 @@ public class MainActivity extends Activity {
         private android.graphics.RenderEffect frost;
         private final android.graphics.Path outline = new android.graphics.Path();
         PageHost(Context c) { super(c); }
+        // scrolling inside a box on the page never reaches WebView's scroll listener, so watch the finger too
+        private float dragY; private int dragDir;
+        @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) { dragY = e.getY(); dragDir = 0; }
+            else if (a == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1) {
+                float d = e.getY() - dragY; int dir = d < 0 ? 1 : -1;
+                if (dir == dragDir) { if ((dir > 0) == (d < 0)) dragY = e.getY(); }
+                else if (Math.abs(d) > px(26)) { dragDir = dir; dragY = e.getY(); send("drag", obj("id", shownTab, "down", dir > 0)); }
+            }
+            return super.dispatchTouchEvent(e);
+        }
         private boolean on() { return Build.VERSION.SDK_INT >= 31 && glass.length > 0; }
         @Override public void onDescendantInvalidated(View child, View target) {
             super.onDescendantInvalidated(child, target);
@@ -388,13 +400,13 @@ public class MainActivity extends Activity {
             drawGlass(canvas);
         }
         private void drawGlass(android.graphics.Canvas canvas) {
-            int w = getWidth(), h = getHeight(), pad = px(36);
+            int w = getWidth(), h = getHeight(), pad = px(50);
             if (page == null) {
                 page = new android.graphics.RenderNode("binkxPage");
                 page.setUseCompositingLayer(true, null); // the page is drawn once and reused
-                android.graphics.ColorMatrix m = new android.graphics.ColorMatrix(); m.setSaturation(1.5f);
+                android.graphics.ColorMatrix m = new android.graphics.ColorMatrix(); m.setSaturation(1.7f);
                 frost = android.graphics.RenderEffect.createColorFilterEffect(new android.graphics.ColorMatrixColorFilter(m),
-                        android.graphics.RenderEffect.createBlurEffect(px(22), px(22), android.graphics.Shader.TileMode.CLAMP));
+                        android.graphics.RenderEffect.createBlurEffect(px(28), px(28), android.graphics.Shader.TileMode.CLAMP));
             }
             page.setPosition(0, 0, w, h);
             android.graphics.RecordingCanvas rc = page.beginRecording(w, h);
@@ -432,7 +444,7 @@ public class MainActivity extends Activity {
         pageBlurAnim.setDuration(on ? 280 : 220);
         pageBlurAnim.addUpdateListener(a -> {
             pageBlur = (float) a.getAnimatedValue();
-            float r = pageBlur * px(12);
+            float r = pageBlur * px(20);
             pageHost.setRenderEffect(r < 1 ? null : android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP));
         });
         pageBlurAnim.start();

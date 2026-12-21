@@ -134,22 +134,36 @@ function oledize(t, h) {
 }
 function tones(h, s) { return oledize(baseTones(h, s), h); }
 function baseTones(h, s) {
-  const y = h >= 35 && h <= 75;
+  const y = h >= 35 && h <= 75, k = Math.min(1, s / 50); // k: quiet themes (Graphite) stay quiet
   if (!isDark) return {
-    primary: hsl(h, Math.min(s, 85), y ? 33 : 42), onPrimary: '#fff', container: hsl(h, 92, y ? 82 : 88), onContainer: hsl(h, 75, 17),
-    secondaryContainer: hsl(h, 45, 90), tertiary: hsl((h + 70) % 360, 60, 42), tertiaryContainer: hsl((h + 70) % 360, 85, 90),
-    surface: hsl(h, 55, 98.6), dimL: [h, 32, 93.5], c: hsl(h, 38, 95.5), ch: hsl(h, 30, 93), chh: hsl(h, 26, 90.5),
+    primary: hsl(h, Math.min(s, 85), y ? 33 : 42), onPrimary: '#fff', container: hsl(h, 96 * Math.max(k, .25), y ? 76 : 84), onContainer: hsl(h, 75, 17),
+    secondaryContainer: hsl(h, 72 * k, 86), tertiary: hsl((h + 70) % 360, 60, 42), tertiaryContainer: hsl((h + 70) % 360, 85, 90),
+    surface: hsl(h, 80 * k, 98.4), dimL: [h, 68 * k, 90], c: hsl(h, 72 * k, 94), ch: hsl(h, 62 * k, 90.5), chh: hsl(h, 52 * k, 86.5),
     onSurface: hsl(h, 18, 11), onSurfaceVariant: hsl(h, 10, 31), outline: hsl(h, 8, 50), outlineVariant: hsl(h, 16, 81)
   };
   return {
-    primary: hsl(h, Math.min(s, 90), 77), onPrimary: hsl(h, 80, 15), container: hsl(h, 48, 29), onContainer: hsl(h, 90, 91),
-    secondaryContainer: hsl(h, 22, 25), tertiary: hsl((h + 70) % 360, 70, 78), tertiaryContainer: hsl((h + 70) % 360, 40, 28),
-    surface: hsl(h, 14, 10.5), dimL: [h, 14, 7], c: hsl(h, 13, 13.5), ch: hsl(h, 12, 17), chh: hsl(h, 11, 21),
+    primary: hsl(h, Math.min(s, 90), 77), onPrimary: hsl(h, 80, 15), container: hsl(h, 64 * Math.max(k, .2), 33), onContainer: hsl(h, 90, 91),
+    secondaryContainer: hsl(h, 40 * k, 27), tertiary: hsl((h + 70) % 360, 70, 78), tertiaryContainer: hsl((h + 70) % 360, 40, 28),
+    surface: hsl(h, 30 * k, 11), dimL: [h, 36 * k, 7], c: hsl(h, 31 * k, 14.5), ch: hsl(h, 30 * k, 19), chh: hsl(h, 27 * k, 25),
     onSurface: hsl(h, 16, 91), onSurfaceVariant: hsl(h, 10, 75), outline: hsl(h, 8, 56), outlineVariant: hsl(h, 10, 30)
   };
 }
 const THEME_VARS = ['--primary', '--on-primary', '--primary-container', '--on-primary-container', '--secondary-container', '--tertiary', '--tertiary-container',
   '--surface', '--surface-dim', '--surface-container', '--surface-container-high', '--surface-container-highest', '--on-surface', '--on-surface-variant', '--outline', '--outline-variant'];
+// the brightest version of a hue that white text still reads on (dark mode uses its pale tones instead)
+function vivid(h, s) {
+  for (let l = 62; l > 30; l -= 2) {
+    const a = (s / 100) * Math.min(l, 100 - l) / 100, k = (n) => (n + h / 30) % 12, f = (n) => { const v = l / 100 - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    if (1.05 / (.2126 * f(0) + .7152 * f(8) + .0722 * f(4) + .05) >= 3.7) return hsl(h, s, l);
+  }
+  return hsl(h, s, 32);
+}
+// two companion colours either side of the theme's own, for the playful bits
+function funColours(hs, set) {
+  const sat = hs.s < 20 ? hs.s : Math.max(70, hs.s);
+  [['2', 48], ['3', -62]].forEach(([n, by]) => { const t = tones((hs.h + by + 360) % 360, sat); set('--a' + n, t.primary); set('--a' + n + 'c', t.container); set('--a' + n + 'on', t.onContainer); });
+  set('--g1', isDark ? tones(hs.h, hs.s).primary : vivid(hs.h, Math.min(sat, 88))); set('--g2', isDark ? tones((hs.h + 48) % 360, sat).primary : vivid((hs.h + 48) % 360, Math.min(sat, 92)));
+}
 function applyTheme() {
   const cur = activeTab();
   const r = document.documentElement.style;
@@ -168,6 +182,7 @@ function applyTheme() {
   set('--surface', t.surface); set('--surface-dim', hsl(...t.dimL)); set('--surface-container', t.c); set('--surface-container-high', t.ch);
   set('--surface-container-highest', t.chh); set('--on-surface', t.onSurface); set('--on-surface-variant', t.onSurfaceVariant);
   set('--outline', t.outline); set('--outline-variant', t.outlineVariant);
+  funColours(hs, set);
   N.setSystemBars(!isDark, hslHex(...t.dimL)); // window colour behind the status bar + page card (like the Windows app)
   const next = settings.theme === 'rainbow' ? HUES[hueCursor % HUES.length] : hs;
   document.documentElement.style.setProperty('--next-c', tones(next.h, next.s).primary);
@@ -374,11 +389,17 @@ window.fromNative = (ev, d) => {
       if (tab.id === activeId) render();
       break;
     case 'bottomProbe': if (tab) onBottomProbe(tab, d.hit); break;
+    case 'drag': // a finger moved on the page: also covers sites that scroll inside a box
+      if (!tab || tab.id !== activeId || overlay) return;
+      if (smartPeek) { smartPeek = false; clearTimeout(smartPeekT); if (d.down) barCollapsed = true; syncUi(); }
+      else if (d.down) collapseBar();
+      else if (!smartOn()) expandBar();
+      break;
     case 'scroll':
       if (tab && tab.id === activeId) scheduleProbe(tab);
       if (!tab || tab.id !== activeId || overlay) return;
       if (d.y < 24 || d.dy < -6) expandBar();
-      else if (d.dy > 6 && d.y > 80) collapseBar();
+      else if (d.dy > 6 && d.y > 80) { if (smartPeek) { smartPeek = false; clearTimeout(smartPeekT); } if (barCollapsed) syncUi(); else collapseBar(); }
       break;
     case 'error':
       if (!tab || d.code === -3) return;
@@ -437,7 +458,7 @@ function backAvailable() {
 const BAR_FULL = 70, BAR_MINI = 48, BAR_TABLET = 100;
 const PAGE_BOTTOM = 0; // pages run right down to the gesture bar; the bar floats over them
 // the page floats as a rounded card: radius, side margin, top gap
-const pageCard = () => isTablet() ? { r: 22, side: 10, gap: 6 } : { r: 28, side: 0, gap: 0 };
+const pageCard = () => isTablet() ? { r: 32, side: 10, gap: 6 } : { r: 36, side: 0, gap: 0 };
 function applyPageStyle() { const c = pageCard(); if (N.setPageStyle) N.setPageStyle(c.r, c.side, c.gap); }
 let barCollapsed = false, lastImm = null;
 let lastUi = '', lastSpan = '';
