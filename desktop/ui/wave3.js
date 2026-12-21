@@ -1066,7 +1066,7 @@ if(go&&F)F.out(L);return 1;}catch(e){return 0}})()`;
     const id = activeId; if (id == null) return;
     state[id] = lang; refreshKey();
     const light = !document.documentElement.classList.contains('dark');
-    const hw = (ms) => { try { if (!window.bloom && nat() && nat().hapticWave) nat().hapticWave(ms); } catch (e) {} };
+    const hw = (ms) => { try { if (!window.bloom && nat() && nat().hapticWave && ST().haptics !== false) nat().hapticWave(ms); } catch (e) {} };
     const t0 = Date.now(); hw(1500); // wave washing in
     let raw = await evalPage('window.__bxLight=' + light + ';' + COLLECT); let texts = [];
     try { texts = typeof raw === 'string' ? JSON.parse(raw) : raw || []; } catch (e) {}
@@ -1174,3 +1174,28 @@ window.parseIdToken = (jwt) => {
     return { sub: p.sub, email: p.email, name: p.name || p.email, picture: p.picture || '' };
   } catch (e) { return null; }
 };
+
+/* new settings labels in every language */
+(() => {
+  const L = ['es', 'fr', 'de', 'it', 'pt', 'zh', 'ar'];
+  [['Account & profiles', 'Cuenta y perfiles', 'Compte et profils', 'Konto und Profile', 'Account e profili', 'Conta e perfis', '账号和个人资料', 'الحساب والملفات الشخصية'],
+   ['Sign-in, name, who’s browsing', 'Inicio de sesión, nombre, quién navega', 'Connexion, nom, qui navigue', 'Anmeldung, Name, wer surft', 'Accesso, nome, chi naviga', 'Início de sessão, nome, quem navega', '登录、名称、使用者', 'تسجيل الدخول والاسم ومن يتصفح'],
+   ['Look & feel', 'Apariencia', 'Apparence', 'Aussehen', 'Aspetto', 'Aparência', '外观', 'المظهر'],
+   ['Colours, dark mode, animations', 'Colores, modo oscuro, animaciones', 'Couleurs, mode sombre, animations', 'Farben, Dunkelmodus, Animationen', 'Colori, modalità scura, animazioni', 'Cores, modo escuro, animações', '颜色、深色模式、动画', 'الألوان والوضع الداكن والحركات'],
+   ['New tab & start-up', 'Nueva pestaña e inicio', 'Nouvel onglet et démarrage', 'Neuer Tab und Start', 'Nuova scheda e avvio', 'Nova aba e arranque', '新标签页和启动', 'علامة تبويب جديدة وبدء التشغيل'],
+   ['Greeting, shortcuts, what opens first', 'Saludo, accesos directos, qué se abre primero', 'Accueil, raccourcis, premier écran', 'Begrüßung, Verknüpfungen, Startseite', 'Saluto, scorciatoie, cosa si apre prima', 'Saudação, atalhos, o que abre primeiro', '问候语、快捷方式、启动内容', 'الترحيب والاختصارات وما يفتح أولاً'],
+   ['Search & AI', 'Búsqueda e IA', 'Recherche et IA', 'Suche und KI', 'Ricerca e IA', 'Pesquisa e IA', '搜索和 AI', 'البحث والذكاء الاصطناعي'],
+   ['Search engine, suggestions, your AI', 'Buscador, sugerencias, tu IA', 'Moteur, suggestions, votre IA', 'Suchmaschine, Vorschläge, deine KI', 'Motore di ricerca, suggerimenti, la tua IA', 'Motor de busca, sugestões, a tua IA', '搜索引擎、建议、你的 AI', 'محرك البحث والاقتراحات والذكاء الاصطناعي'],
+   ['Browsing', 'Navegación', 'Navigation', 'Surfen', 'Navigazione', 'Navegação', '浏览', 'التصفح'],
+   ['Text size, ad blocking, downloads', 'Tamaño del texto, bloqueo de anuncios, descargas', 'Taille du texte, blocage des pubs, téléchargements', 'Textgröße, Werbeblocker, Downloads', 'Dimensione testo, blocco annunci, download', 'Tamanho do texto, bloqueio de anúncios, downloads', '文字大小、广告拦截、下载', 'حجم النص وحظر الإعلانات والتنزيلات'],
+   ['Language & translation', 'Idioma y traducción', 'Langue et traduction', 'Sprache und Übersetzung', 'Lingua e traduzione', 'Idioma e tradução', '语言和翻译', 'اللغة والترجمة'],
+   ['App language, translate pages', 'Idioma de la app, traducir páginas', 'Langue de l’appli, traduire les pages', 'App-Sprache, Seiten übersetzen', 'Lingua dell’app, traduci pagine', 'Idioma da app, traduzir páginas', '应用语言、翻译网页', 'لغة التطبيق وترجمة الصفحات'],
+   ['Privacy & reset', 'Privacidad y restablecer', 'Confidentialité et réinitialisation', 'Datenschutz und Zurücksetzen', 'Privacy e ripristino', 'Privacidade e reposição', '隐私和重置', 'الخصوصية وإعادة الضبط'],
+   ['Clear your data or start fresh', 'Borra tus datos o empieza de cero', 'Effacer vos données ou repartir à zéro', 'Daten löschen oder neu starten', 'Cancella i dati o ricomincia', 'Limpa os dados ou recomeça', '清除数据或重新开始', 'امسح بياناتك أو ابدأ من جديد'],
+   ['About Binkx', 'Acerca de Binkx', 'À propos de Binkx', 'Über Binkx', 'Informazioni su Binkx', 'Sobre o Binkx', '关于 Binkx', 'حول Binkx'],
+   ['Version, updates, legal', 'Versión, actualizaciones, legal', 'Version, mises à jour, mentions légales', 'Version, Updates, Rechtliches', 'Versione, aggiornamenti, note legali', 'Versão, atualizações, legal', '版本、更新、法律信息', 'الإصدار والتحديثات والقانونية'],
+   ['Search settings', 'Buscar en ajustes', 'Rechercher dans les paramètres', 'Einstellungen durchsuchen', 'Cerca nelle impostazioni', 'Pesquisar definições', '搜索设置', 'البحث في الإعدادات'],
+   ['Vibration', 'Vibración', 'Vibration', 'Vibration', 'Vibrazione', 'Vibração', '振动', 'الاهتزاز'],
+   ['Little taps you can feel as you use Binkx', 'Pequeños toques al usar Binkx', 'De petites vibrations quand vous utilisez Binkx', 'Kleine spürbare Impulse beim Benutzen', 'Piccole vibrazioni mentre usi Binkx', 'Pequenos toques ao usar o Binkx', '使用 Binkx 时的轻微触感', 'نبضات خفيفة أثناء استخدام Binkx']
+  ].forEach(([en, ...v]) => v.forEach((x, i) => { (DICT[L[i]] = DICT[L[i]] || {})[en] = x; }));
+})();

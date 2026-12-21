@@ -192,7 +192,7 @@ const DEFAULT_SHORTCUTS = [
   { name: 'Wikipedia', url: 'https://en.m.wikipedia.org' }, { name: 'BBC', url: 'https://www.bbc.co.uk' }, { name: 'Claude', url: 'https://claude.ai' }
 ];
 const settings = Object.assign({
-  trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
+  haptics: true, trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
   showClaude: true, ntpGreeting: true, ntpShortcuts: true, startup: 'continue', desktop: false, adblock: false, textSize: '100', darkPages: true
 }, store.get('settings', {}));
 if (settings.motion === 'subtle') settings.motion = 'bouncy'; // old mode folded into the single smooth style
@@ -436,7 +436,7 @@ const PAGE_BOTTOM = 0; // pages run right down to the gesture bar; the bar float
 const pageCard = () => isTablet() ? { r: 22, side: 10, gap: 6 } : { r: 28, side: 0, gap: 0 };
 function applyPageStyle() { const c = pageCard(); if (N.setPageStyle) N.setPageStyle(c.r, c.side, c.gap); }
 let barCollapsed = false, lastImm = null;
-let lastUi = '';
+let lastUi = '', lastSpan = '';
 let lastShown = null;
 let lastSecure = null;
 const isTablet = () => window.innerWidth >= 720;
@@ -460,6 +460,14 @@ function syncUi() {
   if (key !== lastUi) {
     lastUi = key;
     N.setUi(full, Math.ceil(barH + notifH), tablet ? BAR_TABLET : 0, tablet ? 0 : (smartOn() ? BAR_MINI : PAGE_BOTTOM));
+  }
+  // the slim bar is a small pill in the middle: only the pill itself catches taps, either side of it belongs to the page
+  const slimW = Math.round(Math.min(230, Math.max(116, 58 + (barLabel(tab) || '').length * 7.6)));
+  $('#bar').style.setProperty('--slim-w', slimW + 'px');
+  if (N.setTouchSpan) {
+    const half = collapsed && !notifH ? slimW / 2 + 6 : 0;
+    const span = half ? [Math.floor(innerWidth / 2 - half), Math.ceil(innerWidth / 2 + half)] : [-1, -1];
+    if (span.join() !== lastSpan) { lastSpan = span.join(); N.setTouchSpan(span[0], span[1]); }
   }
   const imm = visible && !tablet; // the page keeps its full-screen size even while a menu or panel is open
   if (imm !== lastImm && N.setImmersive) { lastImm = imm; N.setImmersive(imm); }
@@ -487,7 +495,7 @@ $('#bar').addEventListener('click', (e) => {
    Binkx's bar slims down and the page makes room above it, so nothing important is ever hidden. */
 let smartPeek = false, smartPeekT = 0, probeTimer = 0;
 const smartOn = () => { const t = activeTab(); return !!(t && t.smart && !isTablet()); };
-function scheduleProbe(tab, wait = 650) {
+function scheduleProbe(tab, wait = 350) {
   if (!N.probeBottom || isTablet()) return;
   clearTimeout(probeTimer);
   // check a few times: lots of sites (and web apps) only draw their bottom nav after a loading screen
@@ -525,7 +533,19 @@ window.addEventListener('resize', () => {
   const was = document.documentElement.classList.contains('tablet');
   if (was !== isTablet()) { lastUi = ''; render(); applyPageStyle(); } // folded / unfolded / rotated
 });
-const haptic = (k) => { try { N.haptic && N.haptic(k); } catch {} };
+let lastHaptic = 0;
+const haptic = (k) => { if (settings.haptics === false) return; lastHaptic = performance.now(); try { N.haptic && N.haptic(k); } catch {} };
+// every control answers your finger: switches click on/off, pickers tick, everything else gets a light tap (unless it already buzzed)
+document.addEventListener('click', (e) => {
+  const el = e.target.closest && e.target.closest('button, [role=button], .row, .sugg, summary'); if (!el || el.disabled) return;
+  const at = performance.now();
+  setTimeout(() => {
+    if (lastHaptic >= at - 60) return;
+    const sw = el.classList.contains('ux-sw') ? el : el.querySelector('.switch');
+    if (sw) return haptic(sw.classList.contains('on') ? 'on' : 'off');
+    haptic(el.closest('.segmented, .lang-grid, .swatches, .ai-grid, .pick-swatches') ? 'segment' : 'soft');
+  }, 0);
+}, true);
 
 /* =========================================================
    RENDER
@@ -776,6 +796,7 @@ $('#bar').addEventListener('click', (e) => {
     const s = siblings();
     const resist = (dx > 0 && !s.prev) ? 0.35 : 1; // rubber-band at the first tab
     const x = dx * resist;
+    const past = dx < -70 || (dx > 70 && !!s.prev); if (past !== pill.bxPast) { if (pill.bxPast !== undefined || past) haptic(past ? 'edge' : 'soft'); pill.bxPast = past; }
     face.style.transform = `translateX(${x}px)`;
     peekL.style.transform = `translateX(${x - w}px)`;
     peekR.style.transform = `translateX(${x + w}px)`;
@@ -783,7 +804,7 @@ $('#bar').addEventListener('click', (e) => {
   const end = () => {
     if (sx === null) return;
     sx = null;
-    pill.classList.remove('pressed');
+    pill.classList.remove('pressed'); pill.bxPast = undefined;
     if (mode !== 'swipe') { if (!mode) { haptic('tap'); openSearch(); } return; }
     const s = siblings();
     const go = dx < -70 ? 'next' : dx > 70 && s.prev ? 'prev' : null;
@@ -888,7 +909,7 @@ function closeTopOverlay() {
   if (overlay === 'search') closeSearch();
   else if (overlay === 'switcher') closeSwitcher();
   else if (overlay === 'sheet') closeSheet();
-  else if (overlay === 'panel') closePanel();
+  else if (overlay === 'panel') { if (panelKind === 'settings' && window.bxSetBack && bxSetBack()) return; closePanel(); }
   else if (overlay === 'onboard') N.exitApp();
 }
 function closeAllOverlays() {
@@ -1035,6 +1056,7 @@ function buildSuggestions(q) {
     .filter((h) => !seen.has(h.url) && seen.add(h.url))
     .slice(0, q ? 4 : 6)
     .forEach((h) => items.push({ kind: h.bm ? 'bookmark' : 'history', main: h.title || h.url, sub: hostOf(h.url), go: h.url }));
+  if (!q && items.length < 6 && !ghost) shortcuts.filter((c) => !seen.has(c.url) && seen.add(c.url)).slice(0, 6 - items.length).forEach((c) => items.push({ kind: 'url', main: c.name, sub: hostOf(c.url), go: c.url }));
   localSugg = items;
   paintSuggestions(items);
   if (q && settings.suggestions) N.suggest(q, token);
@@ -1056,6 +1078,7 @@ function paintSuggestions(items) {
       : s.kind === 'history' ? '<svg><use href="#i-history"/></svg>' : `<img src="${esc(faviconFor(s.go))}" alt="">`;
     b.innerHTML = `<span class="s-ic">${icon}</span><div class="s-text"><div class="s-main">${esc(s.main)}</div>${s.sub ? `<div class="s-sub">${esc(s.sub)}</div>` : ''}</div>
       ${s.kind === 'search' ? '<button class="s-fill" aria-label="Use this"><svg><use href="#i-back"/></svg></button>' : ''}`;
+    const fav = b.querySelector('.s-ic img'); if (fav) fav.onerror = () => { fav.outerHTML = '<svg><use href="#i-globe"/></svg>'; };
     b.addEventListener('click', (e) => {
       if (e.target.closest('.s-fill')) { const inp = $('#searchInput'); inp.value = s.main + ' '; inp.focus(); buildSuggestions(inp.value); return; }
       haptic('tap');
@@ -1273,11 +1296,12 @@ function swipeToClose(card, t) {
       horizontal = Math.abs(dx) > Math.abs(e.clientY - sy);
       if (horizontal) card.setPointerCapture(e.pointerId);
     }
-    if (horizontal) { card.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`; card.style.opacity = String(1 - Math.min(0.7, Math.abs(dx) / 400)); }
+    if (horizontal) { const past = Math.abs(dx) > 100; if (past !== !!card.bxPast) { haptic(past ? 'edge' : 'soft'); card.bxPast = past; } card.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`; card.style.opacity = String(1 - Math.min(0.7, Math.abs(dx) / 400)); }
   });
   const end = () => {
     if (sx === null) return;
     sx = null;
+    card.bxPast = false;
     if (!horizontal) return;
     card.addEventListener('click', (e) => e.stopImmediatePropagation(), { capture: true, once: true });
     if (Math.abs(dx) > 100) { flingCard(card, t, Math.sign(dx)); return; }
@@ -1349,11 +1373,11 @@ async function openSheet() {
   const row = (i) => { const [ic, l, , sw] = items[i]; return `<button class="m-item mx-row" data-m="${i}"><svg><use href="#i-${ic}"/></svg><span>${esc(l)}</span>${sw ? `<span class="switch m-end ${settings[sw] ? 'on' : ''}"></span>` : ''}</button>`; };
   body.innerHTML = `<div class="mx">
     <div class="mx-bar">${q.map(([ic, l, dis], i) => `<button class="mx-q ${ic === 'star' ? 'on' : ''}" data-q="${i}" ${dis ? 'disabled' : ''} aria-label="${esc(l)}" title="${esc(l)}"><svg><use href="#i-${ic}"/></svg></button>`).join('')}</div>
-    <button class="mx-acct" data-acct><span class="mx-av">${avatar}</span><span class="mx-who"><b>${esc(account ? account.name : 'Sign in')}</b><small>${esc(account ? (account.email || '') : 'Sign in with Google')}</small></span></button>
+    <button class="mx-acct" data-acct><span class="mx-av">${avatar}</span><span class="mx-who"><b>${esc(account ? account.name : 'Sign in')}</b><small>${esc(account ? (account.email || '') : 'Use your Google account')}</small></span></button>
     <div class="mx-tiles"><button class="m-item mx-tile" data-m="0"><svg><use href="#i-newtab"/></svg><span>New tab</span></button><button class="m-item mx-tile ghost" data-m="1"><svg><use href="#i-ghost"/></svg><span>Ghost tab</span></button></div>
     <div class="mx-list">${[2, 3, 4, 5].map(row).join('')}<i class="mx-div"></i>${[6, 7].map(row).join('')}</div>
   </div>`;
-  body.querySelector('[data-acct]').onclick = () => { if (!account) { signIn(); closeSheet(); return; } closeSheet().then(() => openPanel('settings')); };
+  body.querySelector('[data-acct]').onclick = () => { if (!account) { signIn(); closeSheet(); return; } closeSheet().then(() => openPanel('settings', 'account')); };
   body.querySelectorAll('[data-q]').forEach((b, i) => {
     b.onclick = async () => { haptic('tap'); const fn = q[b.dataset.q][3]; await closeSheet(); fn(); };
     if (MOTION) b.animate([{ opacity: 0, transform: 'translateY(14px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur(420), delay: 30 + i * 24, easing: EASE, fill: 'backwards' });
@@ -1467,7 +1491,7 @@ function onDownload(d) {
 let panelKind = null, panelArg = null;
 const PANEL_TITLES = { bookmarks: 'Bookmarks', history: 'History', downloads: 'Downloads', settings: 'Settings', shortcut: 'Shortcut', share: 'Binkx Link' };
 async function openPanel(kind, arg = null) {
-  panelKind = kind; panelArg = arg;
+  panelKind = kind; panelArg = arg; window.bxSetPage = kind === 'settings' ? arg : null;
   await showOverlay('panel');
   renderPanel();
   microTag($('#panelBody'));
@@ -1674,6 +1698,7 @@ function renderSettings(body) {
   segRow(look, 'Appearance', 'mode', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], () => themeSwap(applyMode));
   switchRow(look, 'oled', 'OLED black', 'Pure black in dark mode — easy on your eyes (and battery) at night', () => themeSwap(applyMode));
   segRow(look, 'Animations', 'motion', [['bouncy', 'Smooth'], ['off', 'Off']], () => applyMotion(settings.motion));
+  switchRow(look, 'haptics', 'Vibration', 'Little taps you can feel as you use Binkx');
 
   const ntp = section('New tab page');
   switchRow(ntp, 'ntpGreeting', 'Greeting', '', renderNtp);
@@ -1697,10 +1722,11 @@ function renderSettings(body) {
   const pr = section('Privacy');
   const clr = document.createElement('div');
   clr.innerHTML = '<button class="btn danger">Clear browsing data</button>';
-  clr.querySelector('button').onclick = () => {
+  tapTwice(clr.querySelector('button'), 'Tap again to clear everything', () => {
     N.clearData(); history = []; store.set('history', history);
     notify({ title: 'Browsing data cleared', sub: 'History, cookies and cache', icon: 'check' });
-  };
+    haptic('confirm');
+  });
   pr.appendChild(clr);
 
   const ab = section('About');

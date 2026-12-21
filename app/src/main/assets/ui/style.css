@@ -1041,3 +1041,14 @@ body { font-size: 15.5px; }
 .sw-grid.list .card-head { flex: 1; min-width: 0; height: auto; padding: 0 44px 0 0; }
 .sw-grid.list .card-head .c-title { font-size: 15px; }
 .sw-grid.list .card > .c-x { top: 50%; right: 12px; margin-top: -17px; width: 34px; height: 34px; border-radius: 17px; }
+
+/* slim bar: hugs the site name in the middle, so the page stays usable either side of it */
+.p-wrap { justify-content: center; }
+.nav-island { max-width: 100%; transition: height .5s var(--morph), border-radius .5s var(--morph), padding .5s var(--morph), max-width .5s var(--morph), box-shadow .3s; }
+#bar.collapsed .nav-island { max-width: var(--slim-w, 180px); }
+#bar.collapsed .tools-island { margin-left: -4px; flex: 0 0 0px; width: 0; }
+#bar.collapsed .pill-face { padding: 0 10px; gap: 2px; }
+#bar.collapsed .nav-island:active { transform: scale(.94); }
+#bar.collapsed { pointer-events: none; } #bar.collapsed .nav-island { pointer-events: auto; }
+/* the new tab page fills the whole screen on tall phones (its glow used to be cut off) */
+#ntp { position: fixed; inset: 0; }

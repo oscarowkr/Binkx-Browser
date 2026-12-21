@@ -28,51 +28,86 @@ document.addEventListener('pointerdown', (e) => {
 // hover animations only for real mice (touch screens play them on press instead)
 if (matchMedia('(hover: hover)').matches) document.documentElement.classList.add('hov');
 
-/* settings: section chips that jump + highlight as you scroll, and a search that filters settings */
+/* settings: a short list of topics; tap one and its page slides in. Search looks through everything at once. */
+const SET_GROUPS = [
+  ['account', 'Account & profiles', 'Sign-in, name, who’s browsing', 'person', '#4285f4', /account|^you$/i],
+  ['look', 'Look & feel', 'Colours, dark mode, animations', 'spark', '#e8467c', /look/i],
+  ['start', 'New tab & start-up', 'Greeting, shortcuts, what opens first', 'newtab', '#f29900', /new tab|when binkx/i],
+  ['search', 'Search & AI', 'Search engine, suggestions, your AI', 'search', '#1e8e3e', /^search|\bai\b/i],
+  ['browsing', 'Browsing', 'Text size, ad blocking, downloads', 'desktop', '#0b9db5', /browsing|downloads/i],
+  ['lang', 'Language & translation', 'App language, translate pages', 'translate', '#7b5cf0', /language/i],
+  ['privacy', 'Privacy & reset', 'Clear your data or start fresh', 'ghost', '#d93025', /privacy|reset/i],
+  ['about', 'About Binkx', 'Version, updates, legal', 'info', '#5f6b7a', /.*/]
+];
+window.bxSetPage = null; // which topic is open (null = the list)
+const bxMotion = () => (typeof MOTION_SCALE !== 'undefined' ? MOTION_SCALE : MOTION) > 0;
+const bxTap = (k) => { if (window.BinkxNative && typeof haptic === 'function') haptic(k); };
 function settingsNav(body, scroller) {
   const cards = [...body.querySelectorAll('.set-card')];
   if (!cards.length) return;
+  const title = document.querySelector('#panelTitle') || document.querySelector('#trayTitle');
+  const groups = SET_GROUPS.map((g) => ({ id: g[0], name: g[1], sub: g[2], icon: g[3], hue: g[4], cards: [] }));
+  cards.forEach((c) => {
+    const n = ((c.querySelector('h3') || {}).textContent || '').trim();
+    const key = c.dataset.group || (SET_GROUPS.find((g) => g[5].test(n)) || SET_GROUPS[7])[0];
+    groups.find((g) => g.id === key).cards.push(c);
+  });
+  const live = groups.filter((g) => g.cards.length);
   const nav = document.createElement('div');
   nav.className = 'set-nav';
-  nav.innerHTML = `<label class="set-find"><svg><use href="#i-search"/></svg><input placeholder="Search settings" spellcheck="false"></label><div class="set-chips"></div>`;
-  const chips = nav.querySelector('.set-chips');
-  cards.forEach((c, i) => {
-    const h = c.querySelector('h3');
-    const b = document.createElement('button');
-    b.textContent = h ? h.textContent.replace(/ &.*/, '') : 'Section';
-    b.onclick = () => {
-      const top = c.offsetTop - nav.offsetHeight - 6;
-      scroller.scrollTo({ top, behavior: 'smooth' });
-    };
-    chips.appendChild(b);
-  });
-  body.prepend(nav);
-  const mark = () => {
-    if (!cards[cards.length - 1].offsetTop) return; // not laid out yet (panel still opening)
-    const y = scroller.scrollTop + nav.offsetHeight + 40;
-    let cur = 0;
-    cards.forEach((c, i) => { if (c.offsetTop <= y) cur = i; });
-    [...chips.children].forEach((b, i) => b.classList.toggle('on', i === cur));
-    const on = chips.children[cur];
-    if (on) chips.scrollTo({ left: on.offsetLeft - chips.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' });
-  };
-  scroller.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
-  mark(); setTimeout(mark, 80); setTimeout(mark, 400);
+  nav.innerHTML = `<label class="set-find"><svg><use href="#i-search"/></svg><input placeholder="Search settings" spellcheck="false"></label>`;
+  const hub = document.createElement('div');
+  hub.className = 'set-hub';
+  hub.innerHTML = live.map((g, i) => `<button class="hub-row" data-g="${g.id}" style="--hue:${g.hue};--i:${i}"><span class="hub-ic"><svg><use href="#i-${g.icon}"/></svg></span><span class="hub-t"><b>${g.name}</b><small>${g.sub}</small></span><svg class="hub-go"><use href="#i-forward"/></svg></button>`).join('');
   const empty = document.createElement('div');
   empty.className = 'set-empty'; empty.textContent = 'No settings match that'; empty.hidden = true;
-  body.appendChild(empty);
+  body.prepend(nav, hub); body.appendChild(empty);
+  const slide = (dir) => { if (bxMotion()) body.animate([{ opacity: 0, transform: `translateX(${dir * 36}px)` }, { opacity: 1, transform: `translateX(${dir * -3}px)`, offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,0,0,1)' }); };
+  let hubY = 0;
+  const show = (id, dir) => {
+    const g = live.find((x) => x.id === id);
+    if (g && !window.bxSetPage) hubY = scroller.scrollTop;
+    window.bxSetPage = g ? id : null;
+    nav.hidden = hub.hidden = !!g; empty.hidden = true;
+    cards.forEach((c) => { c.classList.remove('hit-none'); c.classList.toggle('sp-off', !g || !g.cards.includes(c)); c.classList.toggle('solo', !!g && g.cards.length === 1); });
+    if (title) {
+      title.innerHTML = '';
+      if (g) {
+        const bk = document.createElement('button');
+        bk.className = 'set-back'; bk.setAttribute('aria-label', 'Back'); bk.innerHTML = '<svg><use href="#i-back"/></svg>';
+        bk.onclick = () => bxSetBack();
+        title.appendChild(bk);
+      }
+      title.append(g ? g.name : 'Settings');
+    }
+    scroller.scrollTop = g ? 0 : hubY;
+    if (dir) slide(dir);
+  };
+  window.bxSetBack = () => { if (!window.bxSetPage || !hub.isConnected) return false; bxTap('tick'); show(null, -1); return true; };
+  hub.querySelectorAll('.hub-row').forEach((b) => b.onclick = () => { bxTap('tap'); show(b.dataset.g, 1); });
+  show(window.bxSetPage, 0);
   nav.querySelector('input').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     let any = false;
+    hub.hidden = !!q;
     cards.forEach((c) => {
       const rows = [...c.querySelectorAll('.switch-row, .seg-row, .btn-row, .swatches, .set-input, .about, details, p')];
-      const cardHit = !q || c.textContent.toLowerCase().includes(q);
-      c.classList.toggle('hit-none', !cardHit);
-      if (cardHit) any = true;
-      if (q && (c.querySelector('h3') || {}).textContent.toLowerCase().includes(q)) { rows.forEach((r) => r.hidden = false); return; }
-      rows.forEach((r) => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q) && !r.querySelector('input'); });
+      const hit = !!q && c.textContent.toLowerCase().includes(q);
+      c.classList.toggle('sp-off', !hit); c.classList.remove('solo');
+      if (hit) any = true;
+      const whole = !q || (c.querySelector('h3') || {}).textContent.toLowerCase().includes(q);
+      rows.forEach((r) => { r.hidden = !whole && !r.textContent.toLowerCase().includes(q) && !r.querySelector('input'); });
     });
-    empty.hidden = any;
-    chips.parentElement.querySelector('.set-chips').style.display = q ? 'none' : '';
+    empty.hidden = !q || any;
   });
+}
+/* risky buttons ask twice: the first tap arms them, the second one does it */
+function tapTwice(btn, sure, run) {
+  const label = btn.textContent; let t = 0;
+  btn.onclick = () => {
+    if (btn.classList.contains('armed')) { clearTimeout(t); btn.classList.remove('armed'); btn.textContent = label; run(); return; }
+    btn.classList.add('armed'); btn.textContent = sure; bxTap('reject');
+    if (bxMotion()) btn.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 320 });
+    t = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = label; }, 3500);
+  };
 }

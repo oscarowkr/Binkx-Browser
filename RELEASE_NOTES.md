@@ -12,5 +12,7 @@
 - 🔙 Swipe back fixed
 - 🚀 Faster start-up
 - 🗂️ Smoother tabs
-- 📱 Tidier search bar
+- 🔎 Search bar that gets out of the way
+- ⚙️ Redesigned settings
+- 📳 Better vibrations
 - 📤 Native sharing

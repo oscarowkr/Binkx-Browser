@@ -1225,7 +1225,7 @@ function openTray(kind) {
   closeMenu();
   if (trayKind === kind) { closeTray(); return; }
   const wasOpen = !!trayKind;
-  trayKind = kind;
+  trayKind = kind; window.bxSetPage = null;
   renderTray();
   $('#scrim').hidden = false;
   if (!wasOpen) springIn($('#tray'), { transform: 'translateX(calc(100% + 30px))' }, 520);

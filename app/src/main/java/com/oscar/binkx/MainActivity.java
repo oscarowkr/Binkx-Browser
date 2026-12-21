@@ -160,13 +160,9 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
     // looks along the bottom strip of the page for fixed/sticky things you can tap (bottom nav bars, cookie buttons, chat bubbles…)
-    private static final String PROBE_JS = "(()=>{try{const H=innerHeight,W=innerWidth,Z=__ZONE__;"
-            + "const tap=e=>!!e.closest('a,button,input,select,textarea,label,summary,svg,[role=button],[role=tab],[role=link],[onclick],[tabindex]')||getComputedStyle(e).cursor==='pointer';"
-            + "const fixed=e=>{for(let n=e;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){const p=getComputedStyle(n).position;if(p==='fixed'||p==='sticky')return true;}return false;};"
-            + "for(const y of [H-12,H-Z*0.35,H-Z*0.7])for(let x=W*0.08;x<W;x+=W*0.12){const e=document.elementFromPoint(x,y);if(e&&tap(e)&&fixed(e))return true;}"
-            // also any fixed/sticky bar hugging the bottom (nav docks built from plain divs)
-            + "for(const n of document.querySelectorAll('body *')){const s=getComputedStyle(n);if(s.position!=='fixed'&&s.position!=='sticky')continue;if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0||s.pointerEvents==='none')continue;const r=n.getBoundingClientRect();if(r.width>W*0.4&&r.height>24&&r.height<H*0.4&&r.bottom>H-Z&&r.top<H-8&&n.querySelector('a,button,svg,img,[role]'))return true;}"
-            + "return false;}catch(e){return false;}})()";
+    // Looks at the strip under Binkx's bar. True = the page must make room (its own bottom bar, or buttons that can't be scrolled clear).
+    // Ordinary scrolling pages just get a little extra space at the very end instead.
+    private static final String PROBE_JS = "(()=>{try{const H=innerHeight,W=innerWidth,Z=__ZONE__,B=document.body,D=document.documentElement;const tap=e=>!!e.closest('a,button,input,select,textarea,label,summary,svg,[role=button],[role=tab],[role=link],[onclick],[tabindex]')||getComputedStyle(e).cursor==='pointer';const fixed=e=>{for(let n=e;n&&n!==B&&n!==D;n=n.parentElement){const p=getComputedStyle(n).position;if(p==='fixed'||p==='sticky')return true;}return false;};const root=document.scrollingElement||D,rootMax=root.scrollHeight-H;const lift=e=>{let end=null;for(let n=e;n&&n!==B&&n!==D;n=n.parentElement){if(n.scrollHeight>n.clientHeight+4&&/auto|scroll/.test(getComputedStyle(n).overflowY)){if(n.scrollTop+n.clientHeight<n.scrollHeight-6)return [true,n];end=end||n;}}if(rootMax>4&&!/hidden|clip/.test(getComputedStyle(D).overflowY+(getComputedStyle(B).overflowY))){if(root.scrollTop<rootMax-6)return [true,root];end=end||root;}return [false,end];};let stuck=null;for(const y of [H-12,H-Z*0.35,H-Z*0.7])for(let x=W*0.08;x<W;x+=W*0.12){const e=document.elementFromPoint(x,y);if(!e)continue;const t=tap(e);if(t&&fixed(e))return true;if(!stuck&&(t||/^(IFRAME|CANVAS|EMBED|OBJECT)$/.test(e.tagName))){const l=lift(e);if(!l[0])stuck=l;}}for(const n of document.querySelectorAll('body *')){const s=getComputedStyle(n);if(s.position!=='fixed'&&s.position!=='sticky')continue;if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0||s.pointerEvents==='none')continue;const r=n.getBoundingClientRect();if(r.width>W*0.4&&r.height>24&&r.height<H*0.4&&r.bottom>H-Z&&r.top<H-8&&n.querySelector('a,button,svg,img,[role]'))return true;}if(!stuck)return false;const sc=stuck[1];if(sc===root){if(window.__bxRoom)return false;window.__bxRoom=1;const h0=root.scrollHeight,s=document.createElement('style');D.appendChild(s);for(const css of ['html{padding-bottom:'+Z+'px!important}','body::after{content:\"\"!important;display:block!important;clear:both;width:100%;height:'+Z+'px!important}']){s.textContent=css;if(root.scrollHeight>=h0+Z*0.6)return false;}s.remove();}if(sc)addEventListener('resize',()=>{sc.scrollTop=sc.scrollHeight},{once:true});return true;}catch(e){return false;}})()";
     private final java.util.Map<Integer, PageDownloads> pageDownloads = new HashMap<>();   // pages follow Binkx dark mode
     private int textZoom = 100;         // page text size (%), ignores the system font scale
     private String mobileUA, desktopUA;
@@ -222,7 +218,7 @@ public class MainActivity extends Activity {
             private boolean passing = false;
             @Override public boolean dispatchTouchEvent(MotionEvent ev) {
                 if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                    passing = !uiFull && !inUiStrip(ev.getY()) && !onDivider(ev.getX(), ev.getY());
+                    passing = !uiFull && !inUiStrip(ev.getX(), ev.getY()) && !onDivider(ev.getX(), ev.getY());
                     if (passing && pairA >= 0) { // tapping a side of a Tab Pair makes it the active tab
                         int hit = ev.getX() < pageHost.getLeft() + pairSplitPx() ? pairA : pairB;
                         if (hit != pairFocus) { pairFocus = hit; send("paneTap", obj("id", hit)); }
@@ -390,10 +386,12 @@ public class MainActivity extends Activity {
 
     private boolean immersive = false;
     private volatile int topTouchDp = 0; // notifications at the top of the screen
-    private boolean inUiStrip(float y) {
+    private volatile int touchL = -1, touchR = -1; // the bar only catches taps between these (dp); -1 = full width
+    private boolean inUiStrip(float x, float y) {
         if (topTouchDp > 0 && y < px(topTouchDp)) return true;
         if (pageTopDp > 0) return y < insetTop + px(uiHeightDp);          // tablet: bar on top
-        return y > ui.getHeight() - insetBottom - px(uiHeightDp);          // phone: bar at the bottom
+        if (y <= ui.getHeight() - insetBottom - px(uiHeightDp)) return false; // phone: bar at the bottom
+        return touchL < 0 || (x >= px(touchL) && x <= px(touchR));         // beside the slim bar belongs to the page
     }
 
     private void sendInsets() {
@@ -697,6 +695,7 @@ public class MainActivity extends Activity {
             try { ((java.io.OutputStream) o[0]).close(); } catch (Exception ignored) { }
             try { if (o[1] != null) getContentResolver().delete((Uri) o[1], null, null); else if (o[2] != null) ((java.io.File) o[2]).delete(); } catch (Exception ignored) { }
         }
+        @JavascriptInterface public void setTouchSpan(int left, int right) { touchL = left; touchR = right; }
         @JavascriptInterface public void setTopTouch(int dp) { topTouchDp = Math.max(0, dp); }
         @JavascriptInterface public void downloadImage(int id, String src) {
             main.post(() -> {
@@ -757,6 +756,11 @@ public class MainActivity extends Activity {
                 if ("soft".equals(kind)) c = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
                         : Build.VERSION.SDK_INT >= 27 ? HapticFeedbackConstants.TEXT_HANDLE_MOVE : HapticFeedbackConstants.CLOCK_TICK;
                 else if ("tick".equals(kind)) c = HapticFeedbackConstants.CLOCK_TICK;
+                else if ("on".equals(kind)) c = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.TOGGLE_ON : HapticFeedbackConstants.VIRTUAL_KEY;
+                else if ("off".equals(kind)) c = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.TOGGLE_OFF : HapticFeedbackConstants.CLOCK_TICK;
+                else if ("segment".equals(kind)) c = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.CLOCK_TICK;
+                else if ("edge".equals(kind)) c = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE : HapticFeedbackConstants.CLOCK_TICK;
+                else if ("reject".equals(kind)) c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
                 else if ("confirm".equals(kind) && Build.VERSION.SDK_INT >= 30) c = HapticFeedbackConstants.CONFIRM;
                 else if ("long".equals(kind)) c = HapticFeedbackConstants.LONG_PRESS;
                 else c = HapticFeedbackConstants.VIRTUAL_KEY;
