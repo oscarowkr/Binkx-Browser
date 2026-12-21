@@ -9,7 +9,8 @@ const BinkxUpdate = (() => {
     return (list || []).map((l) => String(l).replace(/^[-*•]\s*/, '').replace(/\*\*/g, '').trim()).filter(Boolean).map((l, i) => {
       const m = l.match(/^(\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200d\ufe0f\u20e3\p{M}]*)\s*(.*)$/u);
       const ic = m ? m[1] : '✨', txt = (m ? m[2] : l).split(/[.:]\s/)[0].replace(/[.:]$/, '');
-      return `<li style="--tint:${TINTS[i % TINTS.length]}"><span class="ux-ic">${h(ic)}</span><span class="ux-t">${h(txt)}</span></li>`;
+      const tog = /translat/i.test(txt) && window.bxTrToggle ? `<button class="ux-sw ${bxTrToggle.get() ? 'on' : ''}" role="switch" aria-label="Turn on translation"></button>` : '';
+      return `<li style="--tint:${TINTS[i % TINTS.length]}"><span class="ux-ic">${h(ic)}</span><span class="ux-t">${h(txt)}</span>${tog}</li>`;
     }).join('');
   }
   const bullets = (body) => String(body || '').split('\n').map((l) => l.trim()).filter((l) => /^[-*•] /.test(l));
@@ -32,6 +33,7 @@ const BinkxUpdate = (() => {
       { duration: 620, easing: 'cubic-bezier(.2,0,0,1)', fill: 'backwards', delay: 60 });
     s.querySelectorAll('.ux-list li').forEach((li, n) => li.animate([{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 420, delay: 220 + Math.min(n, 10) * 40, easing: 'cubic-bezier(.2,0,0,1)', fill: 'backwards' }));
+    s.querySelectorAll('.ux-sw').forEach((b) => b.onclick = () => { const v = !b.classList.contains('on'); b.classList.toggle('on', v); window.bxTrToggle && bxTrToggle.set(v); });
     const list = s.querySelector('.ux-list'), fade = () => { list.classList.toggle('more-up', list.scrollTop > 4); list.classList.toggle('more-down', list.scrollTop + list.clientHeight < list.scrollHeight - 4); };
     list.addEventListener('scroll', fade, { passive: true }); requestAnimationFrame(fade);
     return s;

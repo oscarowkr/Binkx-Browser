@@ -192,7 +192,7 @@ const DEFAULT_SHORTCUTS = [
   { name: 'Wikipedia', url: 'https://en.m.wikipedia.org' }, { name: 'BBC', url: 'https://www.bbc.co.uk' }, { name: 'Claude', url: 'https://claude.ai' }
 ];
 const settings = Object.assign({
-  name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
+  trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, name: '', oled: false, ai: 'chatneo', lang: 'en', fest: 'auto', adblockStrict: false, theme: 'rainbow', mode: 'system', motion: 'bouncy', engine: 'google', suggestions: true,
   showClaude: true, ntpGreeting: true, ntpShortcuts: true, startup: 'continue', desktop: false, adblock: false, textSize: '100', darkPages: true
 }, store.get('settings', {}));
 if (settings.motion === 'subtle') settings.motion = 'bouncy'; // old mode folded into the single smooth style
@@ -349,7 +349,7 @@ window.fromNative = (ev, d) => {
     case 'paneTap': if (tab && tab.id !== activeId) { activeId = tab.id; haptic('soft'); render(); } break;
     case 'loading':
       if (!tab) return;
-      if (d.on && typeof BinkxTranslate !== 'undefined') BinkxTranslate.onNavigate(tab.id);
+      if (typeof BinkxTranslate !== 'undefined') d.on ? BinkxTranslate.onNavigate(tab.id) : BinkxTranslate.auto(tab.id);
       tab.loading = d.on;
       if (d.on) { tab.error = null; tab.progress = Math.max(tab.progress, 8); }
       else tab.progress = 100;
@@ -1581,6 +1581,7 @@ function renderPanel() {
   if (panelKind === 'settings') {
     renderSettings(body);
     langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderPanel(); });
+    BinkxTranslate.settingsCard(body);
     body.prepend(body.lastElementChild); // language first
     resetCard(body, async () => {
       const prev = account && account.sub;

@@ -238,6 +238,7 @@ const ENGINES = {
   ecosia: { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=' }
 };
 const settings = Object.assign({
+  trKey: false, trLang: 'en', trAuto: false, trNever: [], trSites: [], trFx: true, 
   name: '',
   theme: 'rainbow',
   mode: 'system',
@@ -768,6 +769,7 @@ function wireWebview(tab, wv) {
   });
   wv.addEventListener('did-stop-loading', () => {
     tab.loading = false; paintTab(tab);
+    if (typeof BinkxTranslate !== 'undefined') BinkxTranslate.auto(tab.id);
     if (isActive()) updateChrome();
     saveSession();
   });
@@ -1352,6 +1354,7 @@ function renderTray(filter = '') {
   if (kind === 'settings') {
     renderSettings(body);
     langCard(body, settings, (code) => { saveSettings(); setLanguage(code); renderTray(); });
+    BinkxTranslate.settingsCard(body);
     body.prepend(body.lastElementChild);
     resetCard(body, async () => {
       const prevAcc = account, prev = account && account.sub;
