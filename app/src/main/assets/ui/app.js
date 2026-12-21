@@ -1349,11 +1349,11 @@ async function openSheet() {
   const row = (i) => { const [ic, l, , sw] = items[i]; return `<button class="m-item mx-row" data-m="${i}"><svg><use href="#i-${ic}"/></svg><span>${esc(l)}</span>${sw ? `<span class="switch m-end ${settings[sw] ? 'on' : ''}"></span>` : ''}</button>`; };
   body.innerHTML = `<div class="mx">
     <div class="mx-bar">${q.map(([ic, l, dis], i) => `<button class="mx-q ${ic === 'star' ? 'on' : ''}" data-q="${i}" ${dis ? 'disabled' : ''} aria-label="${esc(l)}" title="${esc(l)}"><svg><use href="#i-${ic}"/></svg></button>`).join('')}</div>
-    <button class="mx-acct" data-acct><span class="mx-av">${avatar}</span><span class="mx-who"><b>${esc(account ? account.name : 'Sign in')}</b><small>${esc(account ? (account.email || '') : 'Link your phone and computer')}</small></span>${account ? `<span class="mx-chip"><svg><use href="#i-send"/></svg>${shareDevices.length}</span>` : ''}</button>
+    <button class="mx-acct" data-acct><span class="mx-av">${avatar}</span><span class="mx-who"><b>${esc(account ? account.name : 'Sign in')}</b><small>${esc(account ? (account.email || '') : 'Sign in with Google')}</small></span></button>
     <div class="mx-tiles"><button class="m-item mx-tile" data-m="0"><svg><use href="#i-newtab"/></svg><span>New tab</span></button><button class="m-item mx-tile ghost" data-m="1"><svg><use href="#i-ghost"/></svg><span>Ghost tab</span></button></div>
     <div class="mx-list">${[2, 3, 4, 5].map(row).join('')}<i class="mx-div"></i>${[6, 7].map(row).join('')}</div>
   </div>`;
-  body.querySelector('[data-acct]').onclick = async () => { await closeSheet(); account ? openPanel('settings') : signIn(); };
+  body.querySelector('[data-acct]').onclick = () => { if (!account) { signIn(); closeSheet(); return; } closeSheet().then(() => openPanel('settings')); };
   body.querySelectorAll('[data-q]').forEach((b, i) => {
     b.onclick = async () => { haptic('tap'); const fn = q[b.dataset.q][3]; await closeSheet(); fn(); };
     if (MOTION) b.animate([{ opacity: 0, transform: 'translateY(14px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur(420), delay: 30 + i * 24, easing: EASE, fill: 'backwards' });

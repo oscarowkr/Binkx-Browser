@@ -922,7 +922,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void exitApp() { main.post(() -> moveTaskToBack(true)); }
-        @JavascriptInterface public void signIn() { main.post(MainActivity.this::googleSignIn); }
+        @JavascriptInterface public void signIn() { main.post(() -> { try { googleSignIn(); } catch (Throwable t) { send("account", obj("error", "Couldn’t open Google sign-in (" + t.getClass().getSimpleName() + ")")); } }); }
         @JavascriptInterface public String deviceName() {
             String n = Build.MODEL == null ? "Android" : Build.MODEL;
             return n.toLowerCase().startsWith(String.valueOf(Build.MANUFACTURER).toLowerCase()) ? n : (Build.MANUFACTURER + " " + n).replace("Google ", "");
