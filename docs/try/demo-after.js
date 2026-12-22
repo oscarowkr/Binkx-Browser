@@ -15,6 +15,14 @@
   };
   let busy = false;
   window.demo = async (a) => { if (busy || !go[a]) return false; busy = true; try { await go[a](); } catch (e) { console.warn(e); } busy = false; return true; };
+  // "make it yours" on the website
+  window.looks = () => ({ themes: THEMES.map((t) => ({ id: t.id, name: t.name, bg: themeSwatchBg(t) })), ais: AIS.map((a) => ({ id: a.id, name: a.name })) });
+  window.look = (o) => {
+    if (overlay) closeAllOverlays();
+    const set = () => { if (o.theme) settings.theme = o.theme; if (o.mode) { settings.mode = o.mode === 'light' ? 'light' : 'dark'; settings.oled = o.mode === 'oled'; } if (o.ai) { settings.ai = o.ai; syncNoAI(settings); } saveSettings(); applyMode(); };
+    const t = activeTab(); if (o.theme === 'living') { if (!t || !t.url) navigate('https://' + sites[k++ % 4] + '/'); } else if (o.home || o.theme) { if (o.home ? false : t && t.url) goHome(); }
+    if (o.ai) { set(); openSheet(); } else o.mode ? themeSwap(set) : set();
+  };
   // tell the page around us it's ready
   setTimeout(() => { try { parent !== window && parent.postMessage({ binkxDemo: 'ready' }, location.origin); } catch (e) {} }, 1200);
 })();
