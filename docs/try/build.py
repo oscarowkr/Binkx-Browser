@@ -16,8 +16,21 @@ patch('wave3.js', ('`https://www.google.com/s2/favicons?domain=${aiHost(ai)}&sz=
 html = open(os.path.join(ui, 'index.html'), encoding='utf8').read()
 html = html.replace('<title>Binkx</title>', '<title>Try Binkx</title><meta name="robots" content="noindex"><link rel="icon" href="../icon.png">')
 html = html.replace('<script src="release.js">', '<script src="demo-data.js"></script>\n<script src="demo.js"></script>\n<script src="release.js">').replace('<script src="app.js"></script>', '<script src="app.js"></script>\n<script src="demo-after.js"></script>')
+L = "/[?&]loop/.test(location.search)&&document.write('<script src=\"%s.js\"><\\/script>')"
+html = html.replace('<link rel="icon" href="../icon.png">', '<link rel="icon" href="../icon.png"><script>' + L % 'clock' + '</script>').replace('<script src="demo-after.js"></script>', '<script src="demo-after.js"></script>\n<script>' + L % 'loop' + '</script>')
 open(os.path.join(out, 'index.html'), 'w', encoding='utf8').write(html)
 w = open(os.path.join(ui, 'wave3.js'), encoding='utf8').read()
 fx = re.search(r'const PAGE_FX = `(.*?)`;\n', w, re.S).group(1)
 assert '${' not in fx and '`' not in fx
 open(os.path.join(out, 'wave.js'), 'w', encoding='utf8').write("/* the translate wave, taken from the app by docs/try/build.py */\nwindow.binkxWave = () => {\n" + fx + "\n};\n")
+# the animation loops on the website: the app's own code, lifted out as it is
+app = open(os.path.join(ui, 'app.js'), encoding='utf8').read(); src = open(os.path.join(ui, 'index.html'), encoding='utf8').read()
+cut = lambda t, a, b: t[t.index(a):t.index(b, t.index(a)) + len(b)]
+boot = cut(w, 'const BinkxBoot = (() => {', '\n})();').replace('const BinkxBoot = (() => {', 'window.binkxBoot = () => {', 1)[:-len('})();')] + '};'
+intro = cut(w, 'const BinkxIntro = (() => {', '\n})();')
+wave = cut(w, 'const BXW_PATH', '\nfunction bxWave(') .rsplit('\nfunction bxWave(', 1)[0] + '\n' + cut(w, 'function bxWave(el', '\n}\n')
+mark = 'const LOGO = window.BINKX_LOGO;\n' + cut(app, 'function wordmarkHtml', '\n}\n')
+spring = cut(app, 'function springEasing', '\n}\n') + cut(app, 'const SPRING = ', ', ')[:-2] + ';\n'
+icons = ''.join(re.findall(r'<symbol id="i-.*?</symbol>', src, re.S))
+assert '`' not in icons
+open(os.path.join(out, 'anim-lift.js'), 'w', encoding='utf8').write('/* lifted out of the app by docs/try/build.py, do not edit */\n' + '\n'.join([boot, intro, wave, mark, spring]) + '\nwindow.BX_ICONS = `' + icons + '`;\n')

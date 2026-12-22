@@ -9,7 +9,7 @@
     async translate() { await page('reiseblatt.de'); BinkxTranslate.key(); },
     async remix() { await page('dailycrumb.com'); BinkxRemix.start(); },
     async tabs() { if (overlay) { closeAllOverlays(); await wait(350); } if (tabs.length < 4) { const a = activeId; for (const s of sites.slice(0, 4)) { const u = 'https://' + s + '/', t = createTab(u, { background: true }); startLoad(t, u); N.capture(t.id); } activate(a); await wait(350); } openSwitcher(); },
-    async dark() { settings.mode = isDark ? 'light' : 'dark'; saveSettings(); applyMode(); },
+    async dark() { themeSwap(() => { settings.mode = isDark ? 'light' : 'dark'; saveSettings(); applyMode(); }); },
     async settings() { if (overlay) { closeAllOverlays(); await wait(350); } openPanel('settings'); },
     async ghost() { if (overlay) { closeAllOverlays(); await wait(350); } createTab(null, { ghost: true }); }
   };
