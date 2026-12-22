@@ -1,8 +1,0 @@
-<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Translate demo</title>
-<style>@font-face{font-family:B;src:url(fonts/brand-latin.woff2) format("woff2");font-weight:100 1000}*{box-sizing:border-box}html{overflow:hidden;background:#fff}body{margin:0;padding:26px 26px;font:17px/1.5 B,system-ui,sans-serif;color:#1c1b1f;-webkit-font-smoothing:antialiased}b{color:#1a5fd0}h1{font:800 34px/1.08 B,system-ui;letter-spacing:-1px;margin:14px 0 12px}p{margin:0 0 10px}</style>
-<body><b></b><h1></h1><p></p><p></p><p></p><script src="demo-data.js"></script><script src="wave.js"></script><script>
-const E=[...document.querySelectorAll('b,h1,p')];E.forEach((e,i)=>e.textContent=DEMO.L.de[i]);let busy=false;
-/* same steps as the app: wash in, swap the words while they're covered, roll off */
-window.wash=(to)=>{if(busy)return false;busy=true;window.__bxLight=true;binkxWave();
-const list=E.map((e,i)=>[e.firstChild,DEMO.L[to][i]]);setTimeout(()=>{document.documentElement.lang=to;window.__bxFx&&__bxFx.out(list);const t=setInterval(()=>{if(!document.getElementById('bx-tr-fx')){clearInterval(t);busy=false}else if(E[0].textContent===DEMO.L[to][0])document.body.dir=to==='ar'?'rtl':'ltr'},60)},600);return true};
-</script></body></html>

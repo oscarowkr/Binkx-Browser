@@ -17,7 +17,3 @@ html = open(os.path.join(ui, 'index.html'), encoding='utf8').read()
 html = html.replace('<title>Binkx</title>', '<title>Try Binkx</title><meta name="robots" content="noindex"><link rel="icon" href="../icon.png">')
 html = html.replace('<script src="release.js">', '<script src="demo-data.js"></script>\n<script src="demo.js"></script>\n<script src="release.js">').replace('<script src="app.js"></script>', '<script src="app.js"></script>\n<script src="demo-after.js"></script>')
 open(os.path.join(out, 'index.html'), 'w', encoding='utf8').write(html)
-w = open(os.path.join(ui, 'wave3.js'), encoding='utf8').read()
-fx = re.search(r'const PAGE_FX = `(.*?)`;\n', w, re.S).group(1)
-assert '${' not in fx and '`' not in fx
-open(os.path.join(out, 'wave.js'), 'w', encoding='utf8').write("/* the translate wave, taken from the app by docs/try/build.py */\nwindow.binkxWave = () => {\n" + fx + "\n};\n")
