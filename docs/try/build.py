@@ -33,3 +33,18 @@ spring = cut(app, 'function springEasing', '\n}\n') + cut(app, 'const SPRING = '
 icons = ''.join(re.findall(r'<symbol id="i-.*?</symbol>', src, re.S))
 assert '`' not in icons
 open(os.path.join(out, 'anim-lift.js'), 'w', encoding='utf8').write('/* lifted out of the app by docs/try/build.py, do not edit */\n' + '\n'.join([boot, intro, wave, mark, spring, swap]) + '\nwindow.BX_ICONS = `' + icons + '`;\n')
+# the laptop UI, for the search bar, translate, vertical tabs, split screen and colour loops
+win = os.path.join(root, 'desktop/ui'); same = lambda f: open(os.path.join(win, f), 'rb').read() == open(os.path.join(ui, f), 'rb').read()
+wh = open(os.path.join(win, 'index.html'), encoding='utf8').read()
+wh = re.sub(r'\s*<meta http-equiv="Content-Security-Policy".*?/>', '', wh, flags=re.S).replace('<script src="boot.js"></script>\n', '')
+for f in ('app.js', 'style.css', 'fun.css', 'wave3.css', 'wave3.js'):
+    t = open(os.path.join(win, f), encoding='utf8').read()
+    if f == 'app.js':
+        for a, b in [('return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=64`;', 'return DEMO.icon(new URL(url).hostname);'), ('"../assets/icon.png"', '"icon.png"')]:
+            assert a in t, a; t = t.replace(a, b)
+    if f == 'wave3.js':
+        a = '`https://www.google.com/s2/favicons?domain=${aiHost(ai)}&sz=64`'; assert a in t; t = t.replace(a, 'DEMO.icon(aiHost(ai))')
+    open(os.path.join(out, 'win-' + f), 'w', encoding='utf8').write(t); assert f'"{f}"' in wh; wh = wh.replace(f'"{f}"', f'"win-{f}"')
+for f in ('logo-data.js', 'reconcile.js', 'updates.js', 'micro.js', 'remix.js', 'micro.css', 'updates.css', 'release.js'): assert same(f), f
+wh = wh.replace('<head>', '<head>\n  <meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><script src="clock.js"></script>').replace('<script src="release.js"></script>', '<script src="demo-data.js"></script>\n<script src="release.js"></script>\n<script src="win-demo.js"></script>').replace('../assets/', '')
+open(os.path.join(out, 'win.html'), 'w', encoding='utf8').write(wh)
